@@ -540,7 +540,7 @@ function confirmOrders(orders, fromCart) {
   if (orders.some(order=>!enabled(order.way))) return toast('注单含已停用玩法，请移除后再提交');
   const total = totals(orders);
   if (exceedsIssueLimit(total.points)) return toast('超出单期投注上限');
-  if (shortfall(total.points)) return toast('余额不足，请先充值');
+  if (shortfall(total.points)) return toast(`余额不足，尚差 ${metricNumber(shortfall(total.points))}。`);
   pendingBatch = {orders,fromCart};
   openDialog('确认注单',`<form id="order-form" class="form"><p>${game} · 第 ${data.current.issue} 期</p>${slipTable(orders)}<p>${total.bets} 注 · 总金额 ${total.points}</p><p>可用余额 ${metricNumber(data.wallet.balance)} · 提交后余额 ${metricNumber(pointsRounded(data.wallet.balance-total.points))}</p><p class="form-error" role="alert"></p>${dialogActions('提交注单')}</form>`);
 }
@@ -1449,30 +1449,44 @@ document.addEventListener('submit', async event=>{
       break;
     }
     case 'order-form': {
-      if (!pendingBatch) return;
-      const {orders,fromCart} = pendingBatch;
-      if (!accepting() || orders.some(order=>order.issue!==data.current.issue)) {
-        return formError(form,'注单期次已结束，请关闭窗口并移除过期注单。');
-      }
-      if (orders.some(order=>!enabled(order.way))) return formError(form,'注单含已停用玩法，请移除后再提交。');
-      if (exceedsIssueLimit(totals(orders).points)) return formError(form,'超出单期投注上限。');
-      const missing = shortfall(totals(orders).points);
-      if (missing) return formError(form,`余额不足，尚差 ${metricNumber(missing)}。`);
-      for (const entry of orders) {
-        const order = {...entry,id:'SIM-'+crypto.randomUUID().slice(0,12),time:stamp(),owner:accountOwner()};
-        walletChange('下注',-order.points,order.id,order.owner);
-        data.orders.unshift(order);
-      }
-      if (fromCart) cart = [];
-      else orders.forEach(order=>drafts.delete(order.way));
-      pendingBatch = undefined;
-      orderQuery = '';
-      orderWay = 'all';
-      orderStatus = 'pending';
-      playView='注单查询';
-      modal.close();
-      toast('注单已提交');
-      break;
+      const submit = () => {
+        const stored = localStorage.getItem('caixu-demo-v1');
+        if (!stored) return formError(form,'无法读取余额，请刷新后重试。');
+        try {
+          const latestData = JSON.parse(stored);
+          if (!Number.isFinite(latestData?.wallet?.balance)) throw new Error();
+          data = latestData;
+        } catch {
+          return formError(form,'无法读取余额，请刷新后重试。');
+        }
+        if (!pendingBatch) return;
+        const {orders,fromCart} = pendingBatch;
+        if (!accepting() || orders.some(order=>order.issue!==data.current.issue)) {
+          return formError(form,'注单期次已结束，请关闭窗口并移除过期注单。');
+        }
+        if (orders.some(order=>!enabled(order.way))) return formError(form,'注单含已停用玩法，请移除后再提交。');
+        if (exceedsIssueLimit(totals(orders).points)) return formError(form,'超出单期投注上限。');
+        const missing = shortfall(totals(orders).points);
+        if (missing) return formError(form,`余额不足，尚差 ${metricNumber(missing)}。`);
+        for (const entry of orders) {
+          const order = {...entry,id:'SIM-'+crypto.randomUUID().slice(0,12),time:stamp(),owner:accountOwner()};
+          walletChange('下注',-order.points,order.id,order.owner);
+          data.orders.unshift(order);
+        }
+        if (fromCart) cart = [];
+        else orders.forEach(order=>drafts.delete(order.way));
+        pendingBatch = undefined;
+        orderQuery = '';
+        orderWay = 'all';
+        orderStatus = 'pending';
+        playView='注单查询';
+        modal.close();
+        toast('注单已提交');
+        save();
+        render();
+      };
+      if (navigator.locks) return navigator.locks.request('caixu-submit-order',submit);
+      return submit();
     }
     default: return;
   }

@@ -57,3 +57,24 @@
 .h5-lobby #order-search { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
 .h5-lobby #order-search input { grid-column:1/-1; width:100%; }
 .h5-lobby #order-search .badge { display:none; }
+
+.mobile-slip { padding:14px; display:grid; gap:10px; background:var(--panel); }
+.mobile-slip small { color:var(--muted); }
+.stake-heading,.stake-entry,.stake-checkout { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.stake-entry { padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--raised); }
+.stake-entry input { min-width:0; width:55%; text-align:right; font-size:18px; border:0; background:transparent; }
+.stake-presets,.stake-actions { display:grid; gap:6px; grid-template-columns:repeat(5,minmax(0,1fr)); }
+.stake-actions { grid-template-columns:1fr 1fr 2fr; }
+.mobile-slip .btn { min-height:44px; }
+.mobile-slip-list { border-block:1px solid var(--line); padding:8px 0; min-width:0; }
+.mobile-slip-list summary { padding:6px 0; cursor:pointer; }
+.mobile-slip-list .actions { margin-top:8px; }
+.stake-checkout strong { display:block; color:var(--accent); font-size:21px; }
+.stake-checkout .btn { width:48%; }
+.stake-checkout[hidden],.mobile-slip .balance-warning:empty { display:none; }
+
+.h5-lobby #order-search input { grid-area:1/1; min-width:0; }
+.h5-lobby #order-search button { grid-area:1/2; min-height:44px; padding-inline:16px; }
+.h5-lobby #order-search select { grid-area:2/1/3/3; width:100%; min-height:44px; }
+.h5-lobby .order-totals { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px; border-block:1px solid var(--line); }
+.h5-lobby .order-totals strong:last-child { text-align:right; }

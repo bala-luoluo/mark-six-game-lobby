@@ -509,6 +509,18 @@ function pricedCart() {
 }
 function betSlip() {
   const total = totals(validStake()?pricedCart():cart);
+  if (h5) {
+    const queued = data.betMode==='cart' || cart.length>0;
+    return `<section class="bet-slip mobile-slip" aria-label="投注注单">
+      <div class="stake-heading"><strong>${escape(wayName())}</strong><small id="bet-balance" role="status"></small></div>
+      <label class="stake-entry" for="stake">每注金额<input id="stake" type="text" inputmode="decimal" maxlength="7" placeholder="输入金额" value="${escape(stakeText)}"></label>
+      <div class="stake-presets" aria-label="快捷金额">${['0.1','1','10','50','500'].map(n=>button(n,'amount:'+n)).join('')}</div>
+      <small id="summary" aria-live="polite"></small>
+      <div class="stake-actions">${button('机选','random-pick')}${button('清除选号','clear-picks')}${data.betMode==='cart'?button('添加选号','add-cart','primary','disabled'):button('立即投注','confirm','primary','disabled')}</div>
+      ${queued?`<details class="mobile-slip-list"><summary>查看注单（${total.bets} 注）</summary>${slipTable(validStake()?pricedCart():cart,true)}<div class="actions">${button('载入上期注单','previous-cart','',accepting() && previousIssueOrders().length?'':'disabled')}${button('清空注单','clear-cart','',cart.length?'':'disabled')}</div></details>`:''}
+      <div class="stake-checkout" ${queued?'':'hidden'}><div><small>总下注金额</small><strong id="cart-amount">${total.points}</strong></div>${button('立即投注','submit-cart','submit-bet','disabled')}</div>
+      <small id="cart-balance" class="balance-warning" role="status"></small></section>`;
+  }
   return `<section class="bet-slip" aria-label="投注注单">
     <div class="slip-controls toolbar"><strong>${escape(wayName())}</strong><div class="actions">
       <div class="actions preset-amounts" aria-label="快捷金额">${['0.1','1','10','50','500'].map(amount=>button(amount,'amount:'+amount)).join('')}</div>
@@ -600,7 +612,10 @@ function orderSearch() {
       : order.points*Math.max(oddsForOrder(order),order.threeHitOdds??0,order.mixedHitOdds??0));
   },0);
   const statusTabs = [['pending','未结算'],['settled','已结算'],['all','全部记录']];
-  return `<div class="tabs" aria-label="结算状态">${statusTabs.map(([value,label])=>button(label,'order-status:'+value,orderStatus===value?'active':'',`aria-pressed="${orderStatus===value}"`)).join('')}</div><form id="order-search" class="filters pad"><input name="query" aria-label="查询注单" placeholder="订单号、期号或选号内容" value="${escape(orderQuery)}"><span class="badge">${game}</span><select name="way" aria-label="玩法筛选">${[['all','全部玩法'],...Object.keys(types).map(x=>[x,x])].map(([value,label])=>`<option value="${value}" ${value===orderWay?'selected':''}>${label}</option>`).join('')}</select><button class="btn">查询</button></form>`+`<div class="order-scroll" ${orders.length?'tabindex="0" role="region" aria-label="可滚动的注单列表"':''}>${orderTable(orders,true)}</div><div class="slip-footer toolbar"><strong>投注金额 ${metricNumber(orders.reduce((sum,o)=>sum+o.points,0))}</strong><strong title="未结算注单按赔率估算上界，实际以开奖结果和当期盈利上限为准">最高可赢 ${metricNumber(pointsRounded(potential))}</strong></div>`;
+  const filters = `<div class="tabs" aria-label="结算状态">${statusTabs.map(([value,label])=>button(label,'order-status:'+value,orderStatus===value?'active':'',`aria-pressed="${orderStatus===value}"`)).join('')}</div><form id="order-search" class="filters pad"><input name="query" aria-label="查询注单" placeholder="订单号、期号或选号内容" value="${escape(orderQuery)}"><span class="badge">${game}</span><select name="way" aria-label="玩法筛选">${[['all','全部玩法'],...Object.keys(types).map(x=>[x,x])].map(([value,label])=>`<option value="${value}" ${value===orderWay?'selected':''}>${label}</option>`).join('')}</select><button class="btn">查询</button></form>`;
+  const cards = `<div class="order-scroll" ${orders.length?'tabindex="0" role="region" aria-label="可滚动的注单列表"':''}>${orderTable(orders,true)}</div>`;
+  const summary = `<div class="slip-footer toolbar order-totals"><strong>投注金额 ${metricNumber(orders.reduce((sum,o)=>sum+o.points,0))}</strong><strong title="未结算注单按赔率估算上界，实际以开奖结果和当期盈利上限为准">最高可赢 ${metricNumber(pointsRounded(potential))}</strong></div>`;
+  return filters+(h5?summary+cards:cards+summary);
 }
 function walletRecords(frontend = false, records = data.wallet.records) {
   const rows = records.map(record=>[escape(record.time),escape(record.type),...(frontend?[]:ownershipCells(record)),record.delta>0?'+'+record.delta:record.delta,record.balance,escape(frontend ? String(record.note ?? '').replace(/^模拟(?=充值$|提现$)/,'') : record.note)]);

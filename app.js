@@ -593,8 +593,12 @@ function walletRecords(frontend = false, records = data.wallet.records) {
   return table(['时间','类型',...(frontend?[]:ownershipHeaders),'变动金额','变动后余额','说明'],rows,'暂无余额记录');
 }
 function walletView() {
+  const records = data.wallet.records.length ? data.wallet.records.slice(0,2) : [{
+    time:new Date(data.user.registeredAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}),
+    type:'期初余额',delta:0,balance:data.wallet.balance,note:'账户初始余额'
+  }];
   return `<div class="toolbar pad"><div><h2>余额</h2><p><strong>${data.wallet.balance}</strong></p></div></div><div class="section-title"><h3>余额记录</h3></div>`+
-    walletRecords(true);
+    walletRecords(true,records);
 }
 function walletChange(type,delta,note,owner = accountOwner()) {
   data.wallet.balance = pointsRounded(data.wallet.balance+delta);

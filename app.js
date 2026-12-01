@@ -59,6 +59,8 @@ function currentZodiacYear() {
 }
 const zodiacOf = (n,year = 2026) => zodiacCycle[((n-1-(year-2026))%12+12)%12];
 const waveNames = {red:'红波',blue:'蓝波',green:'绿波'};
+const zodiacFilters = {野兽:'鼠虎兔龙蛇猴',家禽:'牛马羊鸡狗猪',前肖:'鼠牛虎兔龙蛇',后肖:'马羊猴鸡狗猪',天肖:'牛兔龙马猴猪',地肖:'鼠虎蛇羊鸡狗'};
+let zodiacFilter = '';
 const animals = labels([... '鼠牛虎兔龙蛇马羊猴鸡狗猪']);
 const tails = labels(Array.from({length:10},(_,i)=>i+'尾'));
 const elements = labels([... '金木水火土']);
@@ -463,6 +465,7 @@ function play() {
   const positionLabel = position => '正'+position.slice(-1)+'特';
   const picksForDisplay = (optionWay,optionKey,values,action,showGroups = false,prefix = '') =>
     optionWay.options.map(({value,label,ball:colored},i)=>{
+      if (type==='合肖' && zodiacFilter && !zodiacFilters[zodiacFilter].includes(value)) return '';
       const memberNumbers = showGroups?numbersForOption(optionKey,label):null;
       const control = `<button type="button" class="${colored?'pick':'btn choice'}" aria-pressed="${values.has(value)}" data-action="${action+i}">${colored?ball(value):escape(prefix+label)}${individuallyPriced(optionKey,optionWay)?`<small class="pick-odds">${formattedOdds(liveOdds(optionKey,label))}</small>`:''}${alternateOdds(optionKey,label)!==undefined?`<small class="pick-odds">${formattedOdds(alternateOdds(optionKey,label))}</small>`:''}</button>`;
       return memberNumbers?`<div class="pick-group" data-selected="${values.has(value)}">${control}<div class="pick-members">${memberNumbers.map(n=>ball(n)).join('')}</div></div>`:control;
@@ -487,7 +490,7 @@ function play() {
   <div class="play-way-body">${menuLabel==='两面长龙'?section('两面长龙',streaks()):`
   ${currentPosition?positionPicker:animalTailPicker||`
   ${type!=='合肖' && sub.length>1?`<nav class="tabs sub-tabs" aria-label="子玩法">${sub.map(x=>tabButton(x,'sub:'+x,subtypes[type]===x)).join('')}</nav>`:''}
-  <div class="picker"><div><h3>${menuLabel} ${type==='合肖' && sub.length>1?`<select id="combined-zodiac" aria-label="合肖玩法">${sub.map(name=>`<option ${subtypes[type]===name?'selected':''}>${escape(name)}</option>`).join('')}</select>`:''}</h3><p class="muted">${way.size?`任选 ${way.size} 个不同选项组成一注`:'每个所选项目计一注'}${key===twoSpecial?' · 赔率从上到下为两个正码、正码加特码':key===threeOfTwo?' · 赔率从上到下为中二、中三':priceEach?'':` · 赔率 ${rateText(liveOdds(key))}`}</p><div class="${grouped?'pick-groups':way.options===numberOptions?'number-grid':'option-grid four-options'}" style="margin-top:12px">${picks}</div></div><aside class="quick"><h3>快捷选号</h3><div class="actions">${quick.map(x=>button(x,'quick:'+x)).join('')}</div></aside></div>`}
+  <div class="picker"><div><h3>${menuLabel} ${type==='合肖' && sub.length>1?`<select id="combined-zodiac" aria-label="合肖玩法">${sub.map(name=>`<option ${subtypes[type]===name?'selected':''}>${escape(name)}</option>`).join('')}</select>`:''}</h3><p class="muted">${way.size?`任选 ${way.size} 个不同选项组成一注`:'每个所选项目计一注'}${key===twoSpecial?' · 赔率从上到下为两个正码、正码加特码':key===threeOfTwo?' · 赔率从上到下为中二、中三':priceEach?'':` · 赔率 ${rateText(liveOdds(key))}`}</p><div class="${grouped?'pick-groups':way.options===numberOptions?'number-grid':'option-grid four-options'}" style="margin-top:12px">${picks}</div></div><aside class="quick"><h3>${type==='合肖'?'筛选':'快捷选号'}</h3><div class="actions">${type==='合肖'?Object.keys(zodiacFilters).map(label=>tabButton(label,'zodiac-filter:'+label,zodiacFilter===label)).join('')+button('清除','zodiac-filter:') : quick.map(x=>button(x,'quick:'+x)).join('')}</div></aside></div>`}
   ${betSlip()}`}</div></div>`;
   return title('游戏大厅','查看香港六合彩开奖结果并选号。')+`<div class="stack">${drawStrip()}<section class="panel${playView==='注单查询'?' order-panel':''}">${playView==='选号'?picker:playView==='开奖历史'?playerDrawHistory():orderSearch()}</section></div>`;
 }
@@ -1166,6 +1169,9 @@ document.addEventListener('click', async event=>{
       subtypes[type] = value;
       return changePick(Number(index),target.dataset.action);
     case 'pick': return changePick(+value);
+    case 'zodiac-filter':
+      zodiacFilter = Object.hasOwn(zodiacFilters,value)?value:'';
+      break;
     case 'quick': {
       const rules = {'单':n=>n%2,'双':n=>!(n%2),'大':n=>n>=25,'小':n=>n<=24,'红波':n=>color(n)==='red','蓝波':n=>color(n)==='blue','绿波':n=>color(n)==='green','全选':()=>true,'清空':()=>false};
       drafts.set(wayName(),new Set(numbers.filter(rules[value])));

@@ -1,4 +1,4 @@
-@media (max-width: 760px) {
+
   body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
   header:has(.header-account:not([hidden])) { padding: 10px 12px; gap: 8px; justify-content: space-between; }
   header .brand { margin: 0; }
@@ -26,4 +26,18 @@
   input, select, .slip-controls input#stake { font-size: 16px; }
   .table-wrap { max-width: 100%; overflow-x: auto; }
   #toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
-}
+
+
+.h5-lobby { max-width: 480px; min-height: 100dvh; margin: 0 auto; }
+.h5-lobby header nav { max-width: 480px; margin-inline: auto; }
+.h5-lobby header { height: auto; min-height: 58px; flex-wrap: wrap; }
+.h5-lobby .brand { font-size: 15px; }
+.h5-lobby .header-account, .h5-lobby .account-details { gap: 6px; }
+.h5-lobby .play-way-layout { grid-template-columns: minmax(0,1fr); }
+.h5-lobby .play-way-rail { flex-direction: row; border: 0; border-bottom: 1px solid var(--line); }
+.h5-lobby .draw-strip-main { gap: 6px; padding: 8px; }
+.h5-lobby .draw-current { padding-right: 6px; }
+.h5-lobby .compact-balls { gap: 3px; }
+.h5-lobby .compact-balls .ball { width: 23px; height: 23px; font-size: 11px; }
+.h5-lobby .slip-body { grid-template-columns: minmax(0,1fr); }
+.h5-lobby dialog { max-width: min(456px, calc(100vw - 24px)); }

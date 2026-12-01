@@ -395,7 +395,7 @@ function drawBalls(numbers) {
   return `<div class="balls">${numbers.map((n,i)=>(i===6?'<span class="muted">＋</span>':'')+ball(n)).join('')}</div>`;
 }
 const frontendRules = `<section class="play-info">
-  <h3>参考规则</h3>
+  <h3>开奖与计奖</h3>
   <p>每期开出七个号码。前六个按摇珠顺序记为正码 1–6，第七个是特码。赔率含本金，以投注确认时的赔率为准。开奖后受理的投注无效。</p>
   <details open><summary>特码、正码与正码特</summary><ul class="plain-list">
     <li><strong>特码</strong>：所选号码等于第七个开奖号码即中奖。特码大小以 25 为分界，单双按号码本身判断。</li>
@@ -418,6 +418,23 @@ const frontendRules = `<section class="play-info">
     <li><strong>组合赔率</strong>：规则页规定连码组合按组内号码的最低赔率计。传统版另列生肖对碰、尾数对碰和肖串尾数，用于生成多组号码组合。例如二全中选蛇与马，可得到 4 × 5 = 20 个组合。三全中以龙作主肖、搭 9 尾时，去掉两组共有的 39，得到 24 个不同组合。</li>
     <li><strong>五不中</strong>：所选五个号码必须全部避开当期七个开奖号码。原型内六不中到十一不中沿用同样的判定方式，选号数量按玩法名称确定。</li>
   </ul></details>
+  <details open><summary>特码头尾、色波半波与五行</summary><ul class="plain-list">
+    <li><strong>特码头尾</strong>取特码十位作为头数（0–4 头），个位作为尾数（0–9 尾）。例如 07 同时属于 0 头和 7 尾。</li>
+    <li><strong>色波半波</strong>分别判断色波、半波和半半波。色波只看颜色，半波同时看颜色及单双或大小，半半波同时看颜色、大小和单双。例如 35 属于红波、红单、红大和红大单。开出 49 时色波按绿波判断，半波和半半波均不中奖。</li>
+    <li><strong>五行</strong>按特码所在的号码组判定，选中对应五行即中奖。${table(['五行','对应号码'],elements.map(({value})=>[value,numbers.filter(n=>elementOf(n)===value).map(num).join('、')]))}</li>
+  </ul></details>
+  <details open><summary>正肖、一肖尾数、总肖与连肖连尾</summary><ul class="plain-list">
+    <li><strong>正肖</strong>只看前六个正码。只要其中一个属于所选生肖，该生肖即中奖。</li>
+    <li><strong>一肖尾数</strong>包含一肖和尾数。两项都看全部七球，分别按上文的一肖和正特尾数规则判断。</li>
+    <li><strong>总肖</strong>统计七球中不同生肖的数量，同一生肖只计一次。可选 2 肖至 7 肖，也可选「总和单」或「总和双」判断生肖数量的奇偶。例如七球共出现五种生肖，则 5 肖和总和单中奖。</li>
+    <li><strong>连肖连尾</strong>可选二连肖至六连肖，或二连尾至五连尾。按子玩法选足不同生肖或尾数，七球须覆盖每个所选项目。例如选 1 尾和 5 尾，七球中须同时出现这两种尾数。</li>
+  </ul></details>
+  <details open><summary>七色波、两面与两面长龙</summary><ul class="plain-list">
+    <li><strong>七色波</strong>按红、绿、蓝三色分别计分。每个正码为所属颜色加 2 分，特码加 3 分。得分最高的颜色中奖，最高分并列时「和局」中奖。</li>
+    <li><strong>两面</strong>以七球号码总和判断。总和达到 175 为大，低于 175 为小，奇数为单，偶数为双。</li>
+    <li><strong>两面长龙</strong>展示总和单双、总和大小、特码单双、特码大小四项走势。从最近一期向前统计相同结果连续出现的期数。特码 49 中断特码单双和大小的连续统计，此栏目仅供查看。</li>
+  </ul></details>
+  <details><summary>全部玩法与子玩法</summary>${table(['玩法','可选项目'],wayMenu.map(([label,type,subs])=>[label,type==='两面长龙'?'总和单双、总和大小、特码单双、特码大小':(subs||Object.keys(types[type])).join('、')]))}</details>
   <h3>当前原型计奖说明</h3>
   <p>以上为参考规则。三中二已按中二和中三两档结算。连码组合按各档所选号码的最低赔率结算。特码及正码指定项目遇 49 按和局退款。合肖「不中」按补集判断，特码 49 时退回本金。生肖以期次所属农历年为准，五行和半波按界面配置，七色波使用原型内的演示口径。</p>
   <p>本地注单按提交时保存的赔率结算，派彩计入余额，并应用单期盈利上限。</p>

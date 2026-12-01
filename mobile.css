@@ -78,3 +78,21 @@
 .h5-lobby #order-search select { grid-area:2/1/3/3; width:100%; min-height:44px; }
 .h5-lobby .order-totals { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px; border-block:1px solid var(--line); }
 .h5-lobby .order-totals strong:last-child { text-align:right; }
+
+.h5-lobby dialog:has(.confirm-sheet) {
+  position:fixed; inset:auto 0 0; width:min(100%,480px); max-width:none;
+  margin:0 auto; max-height:92dvh; padding:16px 16px max(14px,env(safe-area-inset-bottom));
+  border-radius:18px 18px 0 0; overflow:auto;
+}
+.confirm-sheet { display:grid; gap:10px; }
+.confirm-sheet > p:first-child,.confirm-entry small,.confirm-summary span { color:var(--muted); }
+.confirm-items { display:grid; gap:8px; max-height:38dvh; overflow:auto; overscroll-behavior:contain; }
+.confirm-entry { background:var(--raised); border-radius:10px; padding:10px 12px; display:grid; gap:7px; overflow-wrap:anywhere; }
+.confirm-entry > div:first-child,.confirm-summary > div { display:flex; justify-content:space-between; gap:10px; }
+.confirm-picks { display:flex; flex-wrap:wrap; gap:5px; }
+.confirm-picks span { border:1px solid var(--line); border-radius:6px; padding:2px 7px; }
+.confirm-summary { display:grid; gap:5px; }
+.confirm-summary strong { color:var(--accent); font-size:21px; }
+.confirm-sheet .actions { display:grid; grid-template-columns:1fr 2fr; }
+.confirm-sheet .btn { min-height:46px; }
+.confirm-sheet .form-error:empty { display:none; }

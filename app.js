@@ -568,6 +568,19 @@ function confirmOrders(orders, fromCart) {
   if (exceedsIssueLimit(total.points)) return toast('超出单期投注上限');
   if (shortfall(total.points)) return toast(`余额不足，尚差 ${metricNumber(shortfall(total.points))}。`);
   pendingBatch = {orders,fromCart};
+  if (h5) {
+    const entries = orders.map(order=>`<article class="confirm-entry">
+      <div><strong>${escape(order.way)}</strong><small>${order.bets} 注 × ${metricNumber(order.stake)}</small></div>
+      <div class="confirm-picks">${order.numbers.trim().split(/\s+/).map(n=>`<span>${escape(n)}</span>`).join('')}</div>
+      ${order.includedAnimals?`<small>转换为「中」 ${escape(order.includedAnimals)}</small>`:''}
+      <small>赔率　${escape(orderOddsText(order))}</small></article>`).join('');
+    return openDialog('确认注单',`<form id="order-form" class="confirm-sheet">
+      <p>${game} · 第 ${data.current.issue} 期</p><div class="confirm-items">${entries}</div>
+      <div class="confirm-summary"><div><span>共 ${total.bets} 注 · 总金额</span><strong>${metricNumber(total.points)}</strong></div>
+      <div><span>可用余额</span><b>${metricNumber(data.wallet.balance)}</b></div>
+      <div><span>提交后余额</span><b>${metricNumber(pointsRounded(data.wallet.balance-total.points))}</b></div></div>
+      <p class="form-error" role="alert"></p>${dialogActions('提交注单')}</form>`);
+  }
   openDialog('确认注单',`<form id="order-form" class="form"><p>${game} · 第 ${data.current.issue} 期</p>${slipTable(orders)}<p>${total.bets} 注 · 总金额 ${total.points}</p><p>可用余额 ${metricNumber(data.wallet.balance)} · 提交后余额 ${metricNumber(pointsRounded(data.wallet.balance-total.points))}</p><p class="form-error" role="alert"></p>${dialogActions('提交注单')}</form>`);
 }
 const ownershipHeaders = ['用户编号','平台账号','游戏账号','所属商户'];

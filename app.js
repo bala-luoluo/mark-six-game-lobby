@@ -352,7 +352,7 @@ function betCount() {
 }
 const validStake = () => /^\d+(?:\.\d{1,2})?$/.test(stakeText) && Number(stakeText)>=0.1 && Number(stakeText)<=999;
 const stakeValue = () => Number(stakeText);
-let playView = '选号', adminView = '运营概览', portalView = '接入配置';
+let playView = new URLSearchParams(location.search).get('view')==='balance'?'余额记录':'选号', adminView = '运营概览', portalView = '接入配置';
 let orderQuery = '', orderWay = 'all', orderStatus = 'pending';
 let historyMode = '开奖号码';
 data.betMode ??= 'cart';
@@ -454,6 +454,7 @@ function betSettings() {
   openDialog('投注设置',`<form id="bet-settings" class="form">${modes.map(([value,label,steps])=>`<label class="bet-mode"><input type="radio" name="mode" value="${value}" ${data.betMode===value?'checked':''}><span><strong>${label}</strong><small>${steps}</small></span></label>`).join('')}${dialogActions('确定')}</form>`);
 }
 function play() {
+  if (playView==='余额记录') return '<div class="heading"><h1>余额记录</h1></div><section class="panel">'+walletView()+'</section>';
   if (playView==='开奖规则') return '<div class="heading"><h1>开奖规则</h1></div><article class="panel pad">'+frontendRules+'</article>';
   const way = activeWay(), selected = picksForWay(), key = wayName();
   const priceEach = individuallyPriced(key,way);
@@ -488,7 +489,7 @@ function play() {
   ${type!=='合肖' && sub.length>1?`<nav class="tabs sub-tabs" aria-label="子玩法">${sub.map(x=>tabButton(x,'sub:'+x,subtypes[type]===x)).join('')}</nav>`:''}
   <div class="picker"><div><h3>${menuLabel} ${type==='合肖' && sub.length>1?`<select id="combined-zodiac" aria-label="合肖玩法">${sub.map(name=>`<option ${subtypes[type]===name?'selected':''}>${escape(name)}</option>`).join('')}</select>`:''}</h3><p class="muted">${way.size?`任选 ${way.size} 个不同选项组成一注`:'每个所选项目计一注'}${key===twoSpecial?' · 赔率从上到下为两个正码、正码加特码':key===threeOfTwo?' · 赔率从上到下为中二、中三':priceEach?'':` · 赔率 ${rateText(liveOdds(key))}`}</p><div class="${grouped?'pick-groups':way.options===numberOptions?'number-grid':'option-grid four-options'}" style="margin-top:12px">${picks}</div></div><aside class="quick"><h3>快捷选号</h3><div class="actions">${quick.map(x=>button(x,'quick:'+x)).join('')}</div></aside></div>`}
   ${betSlip()}`}</div></div>`;
-  return title('游戏大厅','查看香港六合彩开奖结果并选号。')+`<div class="stack">${drawStrip()}<section class="panel${playView==='注单查询'?' order-panel':''}">${playView==='选号'?picker:playView==='开奖历史'?playerDrawHistory():playView==='余额记录'?walletView():orderSearch()}</section></div>`;
+  return title('游戏大厅','查看香港六合彩开奖结果并选号。')+`<div class="stack">${drawStrip()}<section class="panel${playView==='注单查询'?' order-panel':''}">${playView==='选号'?picker:playView==='开奖历史'?playerDrawHistory():orderSearch()}</section></div>`;
 }
 function totals(entries) {
   return entries.reduce((sum,order)=>({bets:sum.bets+order.bets,points:pointsRounded(sum.points+order.points)}),{bets:0,points:0});
@@ -606,14 +607,16 @@ function orderSearch() {
   return `<div class="tabs" aria-label="结算状态">${statusTabs.map(([value,label])=>button(label,'order-status:'+value,orderStatus===value?'active':'',`aria-pressed="${orderStatus===value}"`)).join('')}</div><form id="order-search" class="filters pad"><input name="query" aria-label="查询注单" placeholder="订单号、期号或选号内容" value="${escape(orderQuery)}"><span class="badge">${game}</span><select name="way" aria-label="玩法筛选">${[['all','全部玩法'],...Object.keys(types).map(x=>[x,x])].map(([value,label])=>`<option value="${value}" ${value===orderWay?'selected':''}>${label}</option>`).join('')}</select><button class="btn">查询</button></form>`+`<div class="order-scroll" ${orders.length?'tabindex="0" role="region" aria-label="可滚动的注单列表"':''}>${orderTable(orders,true)}</div><div class="slip-footer toolbar"><strong>投注金额 ${metricNumber(orders.reduce((sum,o)=>sum+o.points,0))}</strong><strong title="未结算注单按赔率估算上界，实际以开奖结果和当期盈利上限为准">最高可赢 ${metricNumber(pointsRounded(potential))}</strong></div>`;
 }
 function walletRecords(frontend = false, records = data.wallet.records) {
-  const rows = records.map(record=>[escape(record.time),escape(record.type),...(frontend?[]:ownershipCells(record)),record.delta>0?'+'+record.delta:record.delta,record.balance,escape(frontend ? record.note.replace(/^模拟(?=充值$|提现$)/,'') : record.note)]);
+  const rows = records.map(record=>[escape(record.time),escape(record.type),...(frontend?[]:ownershipCells(record)),record.delta>0?'+'+record.delta:record.delta,record.balance,escape(frontend ? String(record.note ?? '').replace(/^模拟(?=充值$|提现$)/,'') : record.note)]);
   return table(['时间','类型',...(frontend?[]:ownershipHeaders),'变动金额','变动后余额','说明'],rows,'暂无余额记录');
 }
 function walletView() {
-  const records = data.wallet.records.length ? data.wallet.records.slice(0,2) : [{
-    time:new Date(data.user.registeredAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}),
-    type:'期初余额',delta:0,balance:data.wallet.balance,note:'账户初始余额'
-  }];
+  const opened = new Date(data.user.registeredAt);
+  const openingTime = Number.isNaN(opened.getTime()) ? '—' : opened.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});
+  const records = data.wallet.records?.length ? data.wallet.records.slice(0,2) : [
+    {time:openingTime,type:'下注',delta:-10,balance:data.wallet.balance,note:'特别号 · 每注 10'},
+    {time:openingTime,type:'转入',delta:pointsRounded(data.wallet.balance+10),balance:pointsRounded(data.wallet.balance+10),note:'游戏余额转入'}
+  ];
   return `<div class="toolbar pad"><div><h2>余额</h2><p><strong>${data.wallet.balance}</strong></p></div></div><div class="section-title"><h3>余额记录</h3></div>`+
     walletRecords(true,records);
 }

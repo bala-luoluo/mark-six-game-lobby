@@ -42,6 +42,16 @@ const ball = (n, tint = color(n)) => `<span class="ball ${tint}">${num(n)}</span
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const button = (label, action, classes = '', attributes = '') => `<button type="button" class="btn ${classes}" data-action="${escape(action)}" ${attributes}>${escape(label)}</button>`;
 const table = (headers, rows, empty = '暂无记录') => rows.length ? `<div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th scope="col">${escape(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="empty">${escape(empty)}</p>`;
+const h5 = document.body.classList.contains('h5-lobby');
+function recordList(headers,rows,empty,kind) {
+  if (!h5 || !rows.length) return table(headers,rows,empty);
+  return `<div class="mobile-records">${rows.map(row=>{
+    const field=i=>`<div><dt>${escape(headers[i])}</dt><dd>${row[i]}</dd></div>`;
+    if (kind==='history') return `<article class="mobile-record"><header>${row[0]}</header>${historyMode==='开奖号码'?row[1]:`<dl>${row.slice(1).map((_,i)=>field(i+1)).join('')}</dl>`}</article>`;
+    if (kind==='wallet') return `<article class="mobile-record"><header><strong>${row[1]}</strong><b>${row[2]}</b></header><small>${row[0]}</small><dl>${field(3)}${field(4)}</dl></article>`;
+    return `<article class="mobile-record"><header><strong>${row[3]}</strong><span>${row[9]}</span></header><small>第 ${row[2]} 期 · ${row[0]}</small><dl>${[4,8,11,12].map(field).join('')}</dl><details><summary>注单详情</summary><dl>${[1,5,6,7,10,13,14,15].map(field).join('')}</dl></details></article>`;
+  }).join('')}</div>`;
+}
 const stamp = () => new Date().toLocaleString('zh-CN', {hour12:false});
 const status = active => `<span class="badge ${active?'':'off'}">${active?'已启用':'已停用'}</span>`;
 const title = (name, note, action = '') => `<div class="heading"><div><h1>${name}</h1><p class="muted">${note}</p></div>${action}</div>`;
@@ -434,6 +444,10 @@ function betSettings() {
   openDialog('投注设置',`<form id="bet-settings" class="form">${modes.map(([value,label,steps])=>`<label class="bet-mode"><input type="radio" name="mode" value="${value}" ${data.betMode===value?'checked':''}><span><strong>${label}</strong><small>${steps}</small></span></label>`).join('')}${dialogActions('确定')}</form>`);
 }
 function play() {
+  if (h5 && ['开奖历史','注单查询'].includes(playView)) {
+    const content=playView==='开奖历史'?playerDrawHistory():orderSearch();
+    return `<div class="heading"><h1>${playView}</h1></div><section class="panel">${content}</section>`;
+  }
   if (playView==='余额记录') return '<div class="heading"><h1>余额记录</h1></div><section class="panel">'+walletView()+'</section>';
   if (playView==='开奖规则') return '<div class="heading"><h1>开奖规则</h1></div><article class="panel pad">'+frontendRules+'</article>';
   const way = activeWay(), selected = picksForWay(), key = wayName();
@@ -559,9 +573,9 @@ function ownershipCells(record) {
   return [owner.userId,owner.platformAccount,owner.gameAccount,merchant].map(value=>escape(value||'—'));
 }
 function orderTable(orders = data.orders, frontend = false) {
-  return table(['订单号',...(frontend?[]:ownershipHeaders),'彩种','期号','玩法','选号内容','赔率','每注金额','注数','下注金额','状态','命中内容','派彩状态','派彩金额','和局退款','结算时间','创建时间'],
+  return (frontend?recordList:table)(['订单号',...(frontend?[]:ownershipHeaders),'彩种','期号','玩法','选号内容','赔率','每注金额','注数','下注金额','状态','命中内容','派彩状态','派彩金额','和局退款','结算时间','创建时间'],
     orders.filter(o=>o.game===game).map(o=>[escape(o.id),...(frontend?[]:ownershipCells(o)),escape(o.game),issueOf(o),escape(o.way||'特别号'),escape(o.includedAnimals?`${o.numbers} → 中 ${o.includedAnimals}`:o.numbers),escape(orderOddsText(o)),o.stake??o.points/(o.bets??o.numbers.trim().split(/\s+/).length),o.bets??escape(o.numbers.split(' ').length),o.points,o.result?(o.result.hits.length?'已中奖':o.result.refund?'和局':'未中奖'):data.draws.some(draw=>draw.issue===issueOf(o))?'待补结算':'待开奖',
-      escape(o.result?.hits.join(' / ')||'—'),o.result?(o.result.payout>0?'已派彩':o.result.refund?'已退款':'无派彩'):'待结算',o.result?.capped?`${o.result.payout}（上限扣减 ${o.result.capped}）`:o.result?.payout??'—',o.result?.refund??'—',escape(o.result?.time||'—'),escape(o.time)]),'没有匹配的注单');
+      escape(o.result?.hits.join(' / ')||'—'),o.result?(o.result.payout>0?'已派彩':o.result.refund?'已退款':'无派彩'):'待结算',o.result?.capped?`${o.result.payout}（上限扣减 ${o.result.capped}）`:o.result?.payout??'—',o.result?.refund??'—',escape(o.result?.time||'—'),escape(o.time)]),'没有匹配的注单','orders');
 }
 function frontendOrderPreview() {
   const issue = data.current.issue;
@@ -590,7 +604,7 @@ function orderSearch() {
 }
 function walletRecords(frontend = false, records = data.wallet.records) {
   const rows = records.map(record=>[escape(record.time),escape(record.type),...(frontend?[]:ownershipCells(record)),record.delta>0?'+'+record.delta:record.delta,record.balance,escape(frontend ? String(record.note ?? '').replace(/^模拟(?=充值$|提现$)/,'') : record.note)]);
-  return table(['时间','类型',...(frontend?[]:ownershipHeaders),'变动金额','变动后余额','说明'],rows,'暂无余额记录');
+  return (frontend?recordList:table)(['时间','类型',...(frontend?[]:ownershipHeaders),'变动金额','变动后余额','说明'],rows,'暂无余额记录','wallet');
 }
 function walletView() {
   const opened = new Date(data.user.registeredAt);
@@ -639,7 +653,7 @@ function playerDrawHistory() {
       mark(digits%2?'合单':'合双',digits%2?'blue':'green'),mark(digits>=7?'合大':'合小',digits>=7?'blue':'green'),
       mark(special%10>=5?'尾大':'尾小',special%10>=5?'blue':'green')];
   });
-  return `<div class="tabs" aria-label="历史开奖视图">${views.map(view=>button(view,'history:'+view,historyMode===view?'active':'',`aria-pressed="${historyMode===view}"`)).join('')}</div>`+table(headers[historyMode],rows);
+  return `<div class="tabs" aria-label="历史开奖视图">${views.map(view=>button(view,'history:'+view,historyMode===view?'active':'',`aria-pressed="${historyMode===view}"`)).join('')}</div>`+recordList(headers[historyMode],rows,'暂无开奖记录','history');
 }
 let settlementIssue = '';
 let pendingSettlement;

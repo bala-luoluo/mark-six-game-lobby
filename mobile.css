@@ -41,3 +41,19 @@
 .h5-lobby .compact-balls .ball { width: 23px; height: 23px; font-size: 11px; }
 .h5-lobby .slip-body { grid-template-columns: minmax(0,1fr); }
 .h5-lobby dialog { max-width: min(456px, calc(100vw - 24px)); }
+
+.mobile-records { display:grid; gap:10px; padding:10px; }
+.mobile-record { background:var(--raised); border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; overflow-wrap:anywhere; }
+.mobile-record header { all:unset; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.mobile-record header b { color:var(--accent); }
+.mobile-record header br { display:none; }
+.mobile-record small, .mobile-record dt { color:var(--muted); font-size:12px; }
+.mobile-record dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:10px 0 0; }
+.mobile-record dd { margin:3px 0 0; }
+.mobile-record details { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
+.mobile-record .history-balls { margin-top:10px; justify-content:space-between; gap:2px; }
+.mobile-record .history-balls .ball { width:clamp(23px,7vw,34px); height:clamp(23px,7vw,34px); }
+.h5-lobby .order-scroll { max-height:none; overflow:visible; }
+.h5-lobby #order-search { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.h5-lobby #order-search input { grid-column:1/-1; width:100%; }
+.h5-lobby #order-search .badge { display:none; }

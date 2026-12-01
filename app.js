@@ -431,6 +431,13 @@ const frontendRules = `<section class="play-info">
 </section>`;
 function limitsDialog() {
   const used = issueStake(data.current.issue);
+  if (h5) return openDialog('单期盈利上限及投注上限',`<section class="limits-sheet">
+    <div class="limits-balance"><small>${game} · 第 ${data.current.issue} 期</small>
+      <div>本期可用投注额度</div><strong>${metricNumber(Math.max(0,issueLimits.stake-used))}</strong>
+      <small>本期已投注 ${metricNumber(used)}</small></div>
+    <section><h3>单期投注上限 <b>${metricNumber(issueLimits.stake)}</b></h3><p>同一账号在本彩种当期可累计投注的最高金额。</p></section>
+    <section><h3>单期盈利上限 <b>${metricNumber(issueLimits.profit)}</b></h3><p>当期盈利为总派彩减去总投注。超过上限的部分从派彩中扣除。</p></section>
+    ${button('关闭','dismiss','primary')}</section>`);
   openDialog('单期盈利上限及投注上限',`<div class="play-info">
     <h3>单期盈利上限</h3><p>同一账号在同一彩种、同一期的总派彩减去总投注，不得超过单期盈利上限。超出部分从派彩中扣除。</p>
     <h3>单期投注上限</h3><p>同一账号在同一彩种、同一期的累计投注金额上限。</p>
@@ -1063,9 +1070,7 @@ function render() {
         <div><span class="muted">可用余额</span><strong class="account-balance">${data.wallet.balance.toLocaleString('zh-CN')}</strong>${button('刷新','refresh-balance','account-mini','aria-label="刷新余额"')}</div>
       </div>
       <details class="player-menu"><summary>更多</summary><div class="player-menu-panel">
-        ${button('注单记录','account-orders')}
         ${button('盈利投注上限','limits')}
-        ${button('历史开奖','play:开奖历史')}
         ${button('投注设置','bet-settings')}
       </div></details>`;
   }

@@ -79,7 +79,7 @@
 .h5-lobby .order-totals { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px; border-block:1px solid var(--line); }
 .h5-lobby .order-totals strong:last-child { text-align:right; }
 
-.h5-lobby dialog:has(.confirm-sheet) {
+.h5-lobby dialog:has(.confirm-sheet, .limits-sheet) {
   position:fixed; inset:auto 0 0; width:min(100%,480px); max-width:none;
   margin:0 auto; max-height:92dvh; padding:16px 16px max(14px,env(safe-area-inset-bottom));
   border-radius:18px 18px 0 0; overflow:auto;
@@ -96,3 +96,11 @@
 .confirm-sheet .actions { display:grid; grid-template-columns:1fr 2fr; }
 .confirm-sheet .btn { min-height:46px; }
 .confirm-sheet .form-error:empty { display:none; }
+
+.limits-sheet { display:grid; gap:12px; }
+.limits-balance { display:grid; gap:4px; padding:14px; border-radius:10px; background:var(--raised); }
+.limits-balance strong { font-size:28px; color:var(--accent); }
+.limits-sheet small,.limits-sheet p { color:var(--muted); }
+.limits-sheet h3 { display:flex; justify-content:space-between; gap:8px; }
+.limits-sheet p { margin-top:4px; line-height:1.5; }
+.limits-sheet .btn { min-height:46px; }

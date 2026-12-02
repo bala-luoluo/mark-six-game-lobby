@@ -317,7 +317,7 @@ let type = '特别号', menuLabel = '特码';
 function menuSubtypes(item) {
   const [,category,allowed] = item;
   if (!types[category]) return [];
-  return enabledSubtypes(category).filter(subtype=>!allowed || allowed.includes(subtype));
+  return enabledSubtypes(category).filter(subtype=>(category!=='合肖' || !subtype.endsWith('不中')) && (!allowed || allowed.includes(subtype)));
 }
 function selectWayMenu(item) {
   const [label,category] = item;
@@ -414,7 +414,7 @@ const frontendRules = `<section class="play-info">
   <details open><summary>特码头尾</summary><p>取特码十位作为头数（0–4 头），个位作为尾数（0–9 尾）。例如 07 同时属于 0 头和 7 尾。</p></details>
   <details open><summary>色波半波</summary><p>分别判断色波、半波和半半波。色波只看颜色，半波同时看颜色及单双或大小，半半波同时看颜色、大小和单双。例如 35 属于红波、红单、红大和红大单。开出 49 时色波按绿波判断，半波和半半波均不中奖。</p><p></p>${table(['色波','号码'],Object.entries(waveNames).map(([tone,label])=>[label,numbers.filter(n=>color(n)===tone).map(num).join('、')]))}</details>
   <details open><summary>特肖</summary><p>按特码所属生肖判定。生肖对照随该期所属年份变化。马年 01 对应马，之后依次为蛇、龙、兔、虎、牛、鼠、猪、狗、鸡、猴、羊，再循环。</p>${table(['马年生肖','号码'],zodiacCycle.map(label=>[label,numbers.filter(n=>zodiacOf(n,2026)===label).map(num).join('、')]))}</details>
-  <details open><summary>合肖</summary><p>可选 2–11 个生肖投注「中」，也可选 1–10 个生肖投注「不中」，后者按未勾选生肖组成「中」的组合。特码为 49 时按和局处理。</p></details>
+  <details open><summary>合肖</summary><p>选 2–11 个生肖组成一注。特码属于任一所选生肖即中奖。特码为 49 时按和局处理。</p></details>
   <details open><summary>五行</summary><p>按特码所在的号码组判定，选中对应五行即中奖。</p>${table(['五行','对应号码'],elements.map(({value})=>[value,numbers.filter(n=>elementOf(n)===value).map(num).join('、')]))}</details>
   <details open><summary>正码</summary><p>每个所选号码单独成注，出现在前六个开奖号码中即中奖。</p></details>
   <details open><summary>正码特</summary><p>指定位置和号码都匹配才中奖。正码位置两面的大小、单双及尾大小按该位置的号码判断，遇 49 为和局。</p></details>
@@ -489,8 +489,7 @@ function play() {
   <div class="play-way-body">${menuLabel==='两面长龙'?section('两面长龙',streaks()):`
   ${currentPosition?positionPicker:animalTailPicker||`
   ${type!=='合肖' && sub.length>1?`<nav class="tabs sub-tabs" aria-label="子玩法">${sub.map(x=>tabButton(x,'sub:'+x,subtypes[type]===x)).join('')}</nav>`:''}
-  <div class="picker" ${type==='合肖'?'style="grid-template-columns:minmax(0,1fr)"':''}><div><div class="actions"><h3>${menuLabel}</h3>${type==='合肖'?`<div class="actions" role="group" aria-label="合肖筛选">${Object.keys(zodiacFilters).map(label=>tabButton(label,'zodiac-filter:'+label,zodiacFilter===label)).join('')}${button('清除','zodiac-filter:')}</div>`:''}</div><p class="muted">${way.size?`任选 ${way.size} 个不同选项组成一注`:'每个所选项目计一注'}${key===twoSpecial?' · 赔率从上到下为两个正码、正码加特码':key===threeOfTwo?' · 赔率从上到下为中二、中三':priceEach?'':` · 赔率 ${rateText(liveOdds(key))}`}</p><div class="${grouped?'pick-groups':way.options===numberOptions?'number-grid':'option-grid four-options'}" style="margin-top:12px">${picks}</div></div>${type==='合肖'?'':`<aside class="quick"><h3>快捷选号</h3><div class="actions">${quick.map(x=>button(x,'quick:'+x)).join('')}</div></aside>`}</div>`}
-  ${type==='合肖'?`<details class="pad"><summary>调整投注组合</summary><div class="actions">${sub.map(name=>tabButton(name,'sub:'+name,subtypes[type]===name)).join('')}</div></details>`:''}
+  <div class="picker" ${type==='合肖'?'style="grid-template-columns:minmax(0,1fr)"':''}><div><div class="actions"><h3>${menuLabel}</h3>${type==='合肖'?`<div class="actions" role="group" aria-label="合肖筛选">${Object.keys(zodiacFilters).map(label=>tabButton(label,'zodiac-filter:'+label,zodiacFilter===label)).join('')}${button('清除','zodiac-filter:')}</div>`:''}</div><p class="muted">${type==='合肖'?'选 2–11 个生肖，特码属于所选生肖即中奖，49 为和局。':way.size?`任选 ${way.size} 个不同选项组成一注`:'每个所选项目计一注'}${key===twoSpecial?' · 赔率从上到下为两个正码、正码加特码':key===threeOfTwo?' · 赔率从上到下为中二、中三':priceEach?'':` · 赔率 ${rateText(liveOdds(key))}`}</p><div class="${grouped?'pick-groups':way.options===numberOptions?'number-grid':'option-grid four-options'}" style="margin-top:12px">${picks}</div></div>${type==='合肖'?'':`<aside class="quick"><h3>快捷选号</h3><div class="actions">${quick.map(x=>button(x,'quick:'+x)).join('')}</div></aside>`}</div>`}
   ${h5?'':betSlip()}`}</div>${h5 && menuLabel!=='两面长龙'?betSlip():''}</div>`;
   return `<div class="stack">${drawStrip()}<section class="panel${playView==='注单查询'?' order-panel':''}">${playView==='选号'?picker:playView==='开奖历史'?playerDrawHistory():orderSearch()}</section></div>`;
 }
@@ -1156,7 +1155,17 @@ function log(m,event,result,note) {
 function changePick(index, action = 'pick:'+index) {
   const {options,size} = activeWay();
   const selected = picksForWay(), {value} = options[index];
-  if (selected.has(value)) selected.delete(value);
+  if (type==='合肖') {
+    const choices=menuSubtypes(wayMenu.find(item=>item[0]==='合肖'));
+    const next=new Set(selected);
+    if (next.has(value)) next.delete(value);
+    else next.add(value);
+    const target=choices.find(name=>types[type][name].size>=next.size);
+    if (!target) return toast('已达到当前可选生肖数量上限');
+    drafts.delete(wayName());
+    subtypes[type]=target;
+    drafts.set(wayName(),next);
+  } else if (selected.has(value)) selected.delete(value);
   else if (size && selected.size===size) return toast(`本玩法每注选 ${size} 个号码，请先取消一个号码`);
   else selected.add(value);
   render();

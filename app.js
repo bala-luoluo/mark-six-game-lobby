@@ -1053,7 +1053,7 @@ function updateSummary() {
   };
   for (const [action,disabled] of Object.entries(controls)) {
     const control = document.querySelector(`[data-action="${action}"]`);
-    if (control) control.disabled = !accepting() || disabled;
+    if (control) control.disabled = disabled || (action!=='add-cart' && !accepting());
   }
   summary.textContent = data.betMode==='cart'
     ? `已添加 ${queued.bets} 注 · 当前组选中 ${bets} 注`
@@ -1250,7 +1250,7 @@ document.addEventListener('click', async event=>{
       return;
     case 'add-cart':
     case 'confirm': {
-      if (!accepting()) return toast('本期已封盘，请等待下一期');
+      if (kind==='confirm' && !accepting()) return toast('本期已封盘，请等待下一期');
       const selections = activeSelections().filter(item=>item.bets);
       if (!selections.length || (kind==='confirm' && !validStake())) return;
       const amount = kind==='confirm'?stakeValue():null;

@@ -43,3 +43,14 @@ body:not(.h5-lobby) .way-filter-options { display:grid;grid-template-columns:rep
 .way-check { display:flex; align-items:center; gap:6px; min-height:44px; padding:5px 7px; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
 .way-check:has(:checked) { color:var(--accent); border-color:currentColor; }
 .way-check input { width:16px; height:16px; accent-color:var(--accent); }
+
+@media (min-width:761px) {
+  body:not(.h5-lobby) main:has(.bet-slip) { padding-bottom:calc(var(--desktop-slip-height, 280px) + 24px); }
+  body:not(.h5-lobby) .bet-slip {
+    position:fixed; z-index:3; bottom:0; left:0; right:0; margin-inline:auto;
+    width:min(calc(100% - 48px),1380px); max-height:46dvh; overflow:auto;
+    background:var(--panel); border:1px solid var(--line); border-radius:12px 12px 0 0;
+    box-shadow:0 -6px 20px #0004;
+  }
+  body:not(.h5-lobby) .bet-slip .slip-body { max-height:18dvh; overflow:auto; }
+}

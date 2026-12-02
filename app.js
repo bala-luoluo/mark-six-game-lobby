@@ -1086,6 +1086,9 @@ function updateSummary() {
     : `已选 ${bets} 注 · 总金额 ${metricNumber(amount)}`;
   if (stakeText && !valid) summary.textContent += ' · 每注须为 0.10–999，最多两位小数';
 }
+const desktopSlipSize = new ResizeObserver(([entry])=>{
+  app.style.setProperty('--desktop-slip-height',entry.target.offsetHeight+'px');
+});
 function render() {
   const view = route();
   const headerAccount = document.querySelector('#header-account');
@@ -1121,7 +1124,10 @@ function render() {
   }
   const cartExpanded = h5 && app.querySelector('.mobile-slip-list')?.open;
   const railOffset = h5 ? app.querySelector('.play-way-rail')?.scrollTop : 0;
+  desktopSlipSize.disconnect();
   app.innerHTML = ({play,admin,portal})[view]();
+  const desktopSlip = !h5 && app.querySelector('.bet-slip');
+  if (desktopSlip) desktopSlipSize.observe(desktopSlip);
   const rail = h5 && app.querySelector('.play-way-rail');
   const cartList = h5 && app.querySelector('.mobile-slip-list');
   if (cartList && cartExpanded && cart.length) cartList.open = true;

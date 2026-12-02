@@ -1064,17 +1064,19 @@ function updateSummary() {
   const bets = betCount(), valid = validStake();
   const amount = valid ? pointsRounded(bets*stakeValue()) : 0;
   const queued = totals(valid?pricedCart():cart);
-  const directMissing = shortfall(amount), cartMissing = shortfall(queued.points);
+  const directMissing = shortfall(amount);
+  const checkout = cart.length ? queued : {bets,points:amount};
+  const cartMissing = shortfall(checkout.points);
   const warning = document.querySelector('#bet-balance');
   warning.textContent = `可用余额 ${metricNumber(data.wallet.balance)}`+
     (data.betMode==='direct' && directMissing?` · 余额不足，尚差 ${metricNumber(directMissing)}`:'');
   for (const cell of document.querySelectorAll('.cart-stake')) cell.textContent = valid ? metricNumber(stakeValue()) : '待填写';
-  document.querySelector('#cart-amount').textContent = metricNumber(queued.points);
-  document.querySelector('#cart-balance').textContent = cartMissing?`余额不足，尚差 ${metricNumber(cartMissing)}`:'';
+  document.querySelector('#cart-amount').textContent = metricNumber(checkout.points);
+  document.querySelector('#cart-balance').textContent = !accepting()?'本期已封盘，请在下一期开盘后投注。':cartMissing?`余额不足，尚差 ${metricNumber(cartMissing)}`:'';
   const controls = {
     confirm: !bets || !valid || Boolean(directMissing),
     'add-cart': !bets,
-    'submit-cart': !queued.bets || !valid || Boolean(cartMissing)
+    'submit-cart': !checkout.bets || !valid || Boolean(cartMissing)
   };
   for (const [action,disabled] of Object.entries(controls)) {
     const control = document.querySelector(`[data-action="${action}"]`);
@@ -1279,17 +1281,20 @@ document.addEventListener('click', async event=>{
       return openDialog('投注详情',slipTable(entries)+`<div class="toolbar"><p>共 ${total.bets} 注 · ${total.points}</p>${button('关闭','dismiss')}</div>`);
     }
     case 'submit-cart':
-      if (cart.length && validStake()) confirmOrders(pricedCart(),true);
-      return;
     case 'add-cart':
     case 'confirm': {
-      if (kind==='confirm' && !accepting()) return toast('本期已封盘，请等待下一期');
+      if (kind==='submit-cart' && cart.length) {
+        if (validStake()) confirmOrders(pricedCart(),true);
+        return;
+      }
+      const submitNow = kind!=='add-cart';
+      if (submitNow && !accepting()) return toast('本期已封盘，请等待下一期');
       const selections = activeSelections().filter(item=>item.bets);
-      if (!selections.length || (kind==='confirm' && !validStake())) return;
-      const amount = kind==='confirm'?stakeValue():null;
+      if (!selections.length || (submitNow && !validStake())) return;
+      const amount = submitNow?stakeValue():null;
       const orders = selections.map(({key,way,selected,bets})=>
         makeOrder(key,way.options.filter(option=>selected.has(option.value)).map(option=>option.label).join(' '),amount,bets));
-      if (kind==='confirm') return confirmOrders(orders,false);
+      if (submitNow) return confirmOrders(orders,false);
       cart.push(...orders);
       orders.forEach(order=>drafts.delete(order.way));
       break;

@@ -39,3 +39,7 @@ header nav button{background:none;border:0;border-bottom:2px solid transparent;p
 .admin-theme dialog:has(#commit-settlement),.admin-theme dialog:has(.admin-detail){width:min(980px,calc(100% - 30px))}.admin-detail{display:grid;gap:12px}
 
 body:not(.h5-lobby) .way-filter-options { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px; }
+
+.way-check { display:flex; align-items:center; gap:6px; min-height:44px; padding:5px 7px; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+.way-check:has(:checked) { color:var(--accent); border-color:currentColor; }
+.way-check input { width:16px; height:16px; accent-color:var(--accent); }

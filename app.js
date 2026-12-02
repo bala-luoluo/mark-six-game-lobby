@@ -365,7 +365,7 @@ function betCount() {
 const validStake = () => /^\d+(?:\.\d{1,2})?$/.test(stakeText) && Number(stakeText)>=0.1 && Number(stakeText)<=999;
 const stakeValue = () => Number(stakeText);
 let playView = ({balance:'余额记录',orders:'注单查询'})[new URLSearchParams(location.search).get('view')] || '选号', adminView = '运营概览', portalView = '接入配置';
-let orderQuery = '', orderWay = 'all', orderStatus = 'pending';
+let orderQuery = '', orderWays = new Set(), orderStatus = 'pending';
 let historyMode = '开奖号码';
 data.betMode ??= 'cart';
 let pendingBatch;
@@ -649,7 +649,7 @@ function frontendOrderPreview() {
 }
 function orderSearch() {
   const accountOrders = data.orders.filter(order=>order.game===game);
-  const orders = (accountOrders.length?accountOrders:frontendOrderPreview()).filter(o=>(orderStatus==='all'||Boolean(o.result)===(orderStatus==='settled')) && (orderWay==='all'||(o.way||'特别号').split(' · ')[0]===orderWay) &&
+  const orders = (accountOrders.length?accountOrders:frontendOrderPreview()).filter(o=>(orderStatus==='all'||Boolean(o.result)===(orderStatus==='settled')) && (!orderWays.size||orderWays.has((o.way||'特别号').split(' · ')[0])) &&
     (!orderQuery||[o.id,o.numbers,String(issueOf(o))].some(value=>value.toLowerCase().includes(orderQuery.toLowerCase()))));
   const potential = orders.reduce((sum,order)=>{
     if (order.result) return sum+order.result.payout;
@@ -658,7 +658,7 @@ function orderSearch() {
       : order.points*Math.max(oddsForOrder(order),order.threeHitOdds??0,order.mixedHitOdds??0));
   },0);
   const statusTabs = [['pending','未结算'],['settled','已结算'],['all','全部记录']];
-  const filters = `<div class="tabs" aria-label="结算状态">${statusTabs.map(([value,label])=>button(label,'order-status:'+value,orderStatus===value?'active':'',`aria-pressed="${orderStatus===value}"`)).join('')}</div><form id="order-search" class="filters pad"><input name="query" aria-label="查询注单" placeholder="订单号、期号或选号内容" value="${escape(orderQuery)}">${button(orderWay==='all'?'筛选':orderWay,'order-filter',orderWay==='all'?'':'active','aria-haspopup="dialog" aria-label="玩法筛选"')}<button class="btn">查询</button></form>`;
+  const filters = `<div class="tabs" aria-label="结算状态">${statusTabs.map(([value,label])=>button(label,'order-status:'+value,orderStatus===value?'active':'',`aria-pressed="${orderStatus===value}"`)).join('')}</div><form id="order-search" class="filters pad"><input name="query" aria-label="查询注单" placeholder="订单号、期号或选号内容" value="${escape(orderQuery)}">${button(!orderWays.size?'筛选':orderWays.size===1?[...orderWays][0]:`已选 ${orderWays.size} 项`,'order-filter',orderWays.size?'active':'','aria-haspopup="dialog" aria-label="玩法筛选"')}<button class="btn">查询</button></form>`;
   const cards = `<div class="order-scroll" ${orders.length?'tabindex="0" role="region" aria-label="可滚动的注单列表"':''}>${orderTable(orders,true)}</div>`;
   const summary = `<div class="slip-footer toolbar order-totals"><strong>投注金额 ${metricNumber(orders.reduce((sum,o)=>sum+o.points,0))}</strong><strong title="未结算注单按赔率估算上界，实际以开奖结果和当期盈利上限为准">最高可赢 ${metricNumber(pointsRounded(potential))}</strong></div>`;
   return filters+(h5?summary+cards:cards+summary);
@@ -1184,12 +1184,10 @@ document.addEventListener('click', async event=>{
   switch(kind) {
     case 'play': playView=value; break;
     case 'order-filter':
-      return openDialog('筛选玩法',`<div class="way-filter-sheet"><div class="way-filter-options">${['all',...Object.keys(types)].map(way=>button(way==='all'?'全部玩法':way,'apply-order-way:'+way,orderWay===way?'active':'',`aria-pressed="${orderWay===way}"`)).join('')}</div>${button('取消','dismiss')}</div>`);
-    case 'apply-order-way':
-      orderWay=value;
-      orderQuery=document.querySelector('#order-search input[name="query"]').value.trim();
-      modal.close();
-      break;
+      return openDialog('筛选玩法（可多选）',`<form id="way-filter-form" class="way-filter-sheet"><div class="way-filter-options">${Object.keys(types).map(way=>`<label class="way-check"><input type="checkbox" name="way" value="${escape(way)}" ${orderWays.has(way)?'checked':''}>${escape(way)}</label>`).join('')}</div><div class="actions">${button('全部玩法','clear-way-filter')}${dialogActions('确定')}</div></form>`);
+    case 'clear-way-filter':
+      document.querySelectorAll('#way-filter-form input:checked').forEach(input=>input.checked=false);
+      return;
     case 'order-status': orderStatus=value; break;
     case 'history': historyMode=value; break;
     case 'draw-strip-toggle':
@@ -1308,7 +1306,7 @@ document.addEventListener('click', async event=>{
     }
     case 'account-orders':
       orderQuery = '';
-      orderWay = 'all';
+      orderWays = new Set();
       orderStatus = 'pending';
       playView = '注单查询';
       break;
@@ -1480,9 +1478,13 @@ document.addEventListener('submit', async event=>{
       break;
     }
     case 'user-search': userQuery = String(fields.get('query')).trim(); break;
+    case 'way-filter-form':
+      orderWays=new Set(fields.getAll('way'));
+      orderQuery=document.querySelector('#order-search input[name="query"]').value.trim();
+      modal.close();
+      break;
     case 'order-search':
       orderQuery = String(fields.get('query')).trim();
-      if (fields.has('way')) orderWay = fields.get('way');
       break;
     case 'bet-settings': {
       const mode = fields.get('mode');
@@ -1582,7 +1584,7 @@ document.addEventListener('submit', async event=>{
         else orders.forEach(order=>drafts.delete(order.way));
         pendingBatch = undefined;
         orderQuery = '';
-        orderWay = 'all';
+        orderWays = new Set();
         orderStatus = 'pending';
         playView='注单查询';
         modal.close();

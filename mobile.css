@@ -87,7 +87,7 @@
 .h5-lobby .order-totals { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px; border-block:1px solid var(--line); }
 .h5-lobby .order-totals strong:last-child { text-align:right; }
 
-.h5-lobby dialog:has(.confirm-sheet, .limits-sheet) {
+.h5-lobby dialog:has(.confirm-sheet, .limits-sheet, .way-filter-sheet) {
   position:fixed; inset:auto 0 0; width:min(100%,480px); max-width:none;
   margin:0 auto; max-height:92dvh; padding:16px 16px max(14px,env(safe-area-inset-bottom));
   border-radius:18px 18px 0 0; overflow:auto;
@@ -133,3 +133,10 @@
 
 .grouped-slip-row { display:grid; gap:6px; border-top:1px solid var(--line); padding-top:8px; }
 .grouped-slip-row .cart-card-amount { border:0; padding:0; }
+
+.h5-lobby #order-search { grid-template-columns:minmax(0,1fr) auto auto; padding:10px; gap:6px; }
+.h5-lobby #order-search button { padding-inline:10px; }
+.h5-lobby #order-search [data-action="order-filter"] { grid-area:1/3; }
+.way-filter-sheet { display:grid; gap:12px; }
+.way-filter-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; max-height:60dvh; overflow:auto; }
+.way-filter-sheet .btn { min-height:44px; }

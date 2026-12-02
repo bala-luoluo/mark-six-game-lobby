@@ -515,7 +515,7 @@ function pricedCart() {
   return cart.map(order=>({...order,stake,points:pointsRounded(stake*order.bets)}));
 }
 function betSlip() {
-  if (h5 && (!accepting() || (!cart.length && !activeSelections().some(item=>item.selected.size)))) return '';
+  if (!accepting() || (!cart.length && !activeSelections().some(item=>item.selected.size))) return '';
   const total = totals(validStake()?pricedCart():cart);
   if (h5) {
     const queued = data.betMode==='cart' || cart.length>0;

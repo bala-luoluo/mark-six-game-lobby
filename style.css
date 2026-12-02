@@ -37,3 +37,5 @@ header nav button{background:none;border:0;border-bottom:2px solid transparent;p
 .order-panel{min-width:0;max-width:100%}.order-scroll{max-width:100%;max-height:clamp(180px,52vh,480px);overflow:auto;overscroll-behavior-inline:contain}.order-scroll .table-wrap{overflow:visible}.order-scroll th{position:sticky;top:0;z-index:1}.order-scroll:focus-visible{outline-offset:-2px}
 .pick-group[data-selected="true"]{background:#273330;box-shadow:inset 3px 0 var(--accent);border-radius:8px;padding-inline:7px}.pick-group[data-selected="true"] .pick-members .ball{outline:2px solid var(--accent);outline-offset:-2px}
 .admin-theme dialog:has(#commit-settlement),.admin-theme dialog:has(.admin-detail){width:min(980px,calc(100% - 30px))}.admin-detail{display:grid;gap:12px}
+
+body:not(.h5-lobby) .way-filter-options { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px; }

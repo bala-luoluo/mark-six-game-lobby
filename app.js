@@ -364,7 +364,7 @@ function betCount() {
 }
 const validStake = () => /^\d+(?:\.\d{1,2})?$/.test(stakeText) && Number(stakeText)>=0.1 && Number(stakeText)<=999;
 const stakeValue = () => Number(stakeText);
-let playView = new URLSearchParams(location.search).get('view')==='balance'?'余额记录':'选号', adminView = '运营概览', portalView = '接入配置';
+let playView = ({balance:'余额记录',orders:'注单查询'})[new URLSearchParams(location.search).get('view')] || '选号', adminView = '运营概览', portalView = '接入配置';
 let orderQuery = '', orderWay = 'all', orderStatus = 'pending';
 let historyMode = '开奖号码';
 data.betMode ??= 'cart';
@@ -658,7 +658,7 @@ function orderSearch() {
       : order.points*Math.max(oddsForOrder(order),order.threeHitOdds??0,order.mixedHitOdds??0));
   },0);
   const statusTabs = [['pending','未结算'],['settled','已结算'],['all','全部记录']];
-  const filters = `<div class="tabs" aria-label="结算状态">${statusTabs.map(([value,label])=>button(label,'order-status:'+value,orderStatus===value?'active':'',`aria-pressed="${orderStatus===value}"`)).join('')}</div><form id="order-search" class="filters pad"><input name="query" aria-label="查询注单" placeholder="订单号、期号或选号内容" value="${escape(orderQuery)}">${h5?button(orderWay==='all'?'筛选':orderWay,'order-filter',orderWay==='all'?'':'active','aria-haspopup="dialog" aria-label="玩法筛选"'):`<span class="badge">${game}</span><select name="way" aria-label="玩法筛选">${[['all','全部玩法'],...Object.keys(types).map(x=>[x,x])].map(([value,label])=>`<option value="${value}" ${value===orderWay?'selected':''}>${label}</option>`).join('')}</select>`}<button class="btn">查询</button></form>`;
+  const filters = `<div class="tabs" aria-label="结算状态">${statusTabs.map(([value,label])=>button(label,'order-status:'+value,orderStatus===value?'active':'',`aria-pressed="${orderStatus===value}"`)).join('')}</div><form id="order-search" class="filters pad"><input name="query" aria-label="查询注单" placeholder="订单号、期号或选号内容" value="${escape(orderQuery)}">${button(orderWay==='all'?'筛选':orderWay,'order-filter',orderWay==='all'?'':'active','aria-haspopup="dialog" aria-label="玩法筛选"')}<button class="btn">查询</button></form>`;
   const cards = `<div class="order-scroll" ${orders.length?'tabindex="0" role="region" aria-label="可滚动的注单列表"':''}>${orderTable(orders,true)}</div>`;
   const summary = `<div class="slip-footer toolbar order-totals"><strong>投注金额 ${metricNumber(orders.reduce((sum,o)=>sum+o.points,0))}</strong><strong title="未结算注单按赔率估算上界，实际以开奖结果和当期盈利上限为准">最高可赢 ${metricNumber(pointsRounded(potential))}</strong></div>`;
   return filters+(h5?summary+cards:cards+summary);

@@ -515,7 +515,7 @@ function pricedCart() {
   return cart.map(order=>({...order,stake,points:pointsRounded(stake*order.bets)}));
 }
 function betSlip() {
-  if (!accepting() || (!cart.length && !activeSelections().some(item=>item.selected.size))) return '';
+  if (!cart.length && !activeSelections().some(item=>item.selected.size)) return '';
   const total = totals(validStake()?pricedCart():cart);
   if (h5) {
     const queued = data.betMode==='cart' || cart.length>0;
@@ -523,7 +523,7 @@ function betSlip() {
       <div class="stake-heading"><strong>${escape(wayName())}</strong><small id="bet-balance" role="status"></small></div>
       <label class="stake-entry" for="stake">每注金额<input id="stake" type="text" inputmode="decimal" maxlength="7" placeholder="输入金额" value="${escape(stakeText)}"></label>
       <div class="stake-presets" aria-label="快捷金额">${['0.1','1','10','50','500'].map(n=>button(n,'amount:'+n)).join('')}</div>
-      <small id="summary" aria-live="polite"></small>
+      ${accepting()?'':'<strong role="status">本期已封盘，暂不可投注</strong>'}<small id="summary" aria-live="polite"></small>
       <div class="stake-actions">${button('机选','random-pick')}${button('清除选号','clear-picks')}${data.betMode==='cart'?button('添加选号','add-cart','primary','disabled'):button('立即投注','confirm','primary','disabled')}</div>
       ${queued?`<details class="mobile-slip-list"><summary>查看注单（${total.bets} 注）</summary>${slipTable(validStake()?pricedCart():cart,true)}<div class="actions">${button('载入上期注单','previous-cart','',accepting() && previousIssueOrders().length?'':'disabled')}${button('清空注单','clear-cart','',cart.length?'':'disabled')}</div></details>`:''}
       <div class="stake-checkout" ${queued?'':'hidden'}><div><small>总下注金额</small><strong id="cart-amount">${total.points}</strong></div>${button('立即投注','submit-cart','submit-bet','disabled')}</div>

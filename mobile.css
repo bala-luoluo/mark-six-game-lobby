@@ -112,3 +112,10 @@
 .limits-sheet h3 { display:flex; justify-content:space-between; gap:8px; }
 .limits-sheet p { margin-top:4px; line-height:1.5; }
 .limits-sheet .btn { min-height:46px; }
+
+.h5-lobby .mobile-slip {
+  position:fixed; z-index:4; inset:auto 0 calc(54px + env(safe-area-inset-bottom)); margin-inline:auto;
+  width:min(100%,480px); max-height:40dvh; overflow-y:auto; overscroll-behavior:contain;
+  border:1px solid var(--line); border-radius:14px 14px 0 0; box-shadow:0 -5px 16px #0004;
+}
+.h5-lobby:has(.mobile-slip) main { padding-bottom:calc(40dvh + 12px); }

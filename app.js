@@ -453,10 +453,10 @@ function betSettings() {
 function play() {
   if (h5 && ['开奖历史','注单查询'].includes(playView)) {
     const content=playView==='开奖历史'?playerDrawHistory():orderSearch();
-    return `<div class="heading"><h1>${playView}</h1></div><section class="panel">${content}</section>`;
+    return `<section class="panel">${content}</section>`;
   }
-  if (playView==='余额记录') return '<div class="heading"><h1>余额记录</h1></div><section class="panel">'+walletView()+'</section>';
-  if (playView==='开奖规则') return '<div class="heading"><h1>开奖规则</h1></div><article class="panel pad">'+frontendRules+'</article>';
+  if (playView==='余额记录') return '<section class="panel">'+walletView()+'</section>';
+  if (playView==='开奖规则') return '<article class="panel pad">'+frontendRules+'</article>';
   const way = activeWay(), selected = picksForWay(), key = wayName();
   const priceEach = individuallyPriced(key,way);
   const grouped = Boolean(numbersForOption(key,way.options[0].label));
@@ -492,7 +492,7 @@ function play() {
   <div class="picker" ${type==='合肖'?'style="grid-template-columns:minmax(0,1fr)"':''}><div><div class="actions"><h3>${menuLabel}</h3>${type==='合肖'?`<div class="actions" role="group" aria-label="合肖筛选">${Object.keys(zodiacFilters).map(label=>tabButton(label,'zodiac-filter:'+label,zodiacFilter===label)).join('')}${button('清除','zodiac-filter:')}</div>`:''}</div><p class="muted">${way.size?`任选 ${way.size} 个不同选项组成一注`:'每个所选项目计一注'}${key===twoSpecial?' · 赔率从上到下为两个正码、正码加特码':key===threeOfTwo?' · 赔率从上到下为中二、中三':priceEach?'':` · 赔率 ${rateText(liveOdds(key))}`}</p><div class="${grouped?'pick-groups':way.options===numberOptions?'number-grid':'option-grid four-options'}" style="margin-top:12px">${picks}</div></div>${type==='合肖'?'':`<aside class="quick"><h3>快捷选号</h3><div class="actions">${quick.map(x=>button(x,'quick:'+x)).join('')}</div></aside>`}</div>`}
   ${type==='合肖'?`<details class="pad"><summary>调整投注组合</summary><div class="actions">${sub.map(name=>tabButton(name,'sub:'+name,subtypes[type]===name)).join('')}</div></details>`:''}
   ${h5?'':betSlip()}`}</div>${h5 && menuLabel!=='两面长龙'?betSlip():''}</div>`;
-  return title('游戏大厅','查看香港六合彩开奖结果并选号。')+`<div class="stack">${drawStrip()}<section class="panel${playView==='注单查询'?' order-panel':''}">${playView==='选号'?picker:playView==='开奖历史'?playerDrawHistory():orderSearch()}</section></div>`;
+  return `<div class="stack">${drawStrip()}<section class="panel${playView==='注单查询'?' order-panel':''}">${playView==='选号'?picker:playView==='开奖历史'?playerDrawHistory():orderSearch()}</section></div>`;
 }
 function totals(entries) {
   return entries.reduce((sum,order)=>({bets:sum.bets+order.bets,points:pointsRounded(sum.points+order.points)}),{bets:0,points:0});

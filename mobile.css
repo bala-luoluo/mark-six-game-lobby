@@ -119,3 +119,10 @@
   border:1px solid var(--line); border-radius:14px 14px 0 0; box-shadow:0 -5px 16px #0004;
 }
 .h5-lobby:has(.mobile-slip) main { padding-bottom:calc(40dvh + 12px); }
+
+.cart-cards { list-style:none; margin:6px 0; padding:0; display:grid; gap:8px; }
+.cart-cards li { display:grid; gap:6px; min-width:0; padding:10px 12px; background:var(--raised); border-radius:10px; overflow-wrap:anywhere; }
+.cart-card-top,.cart-card-amount { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cart-card-top .btn { font-size:12px; padding-inline:12px; }
+.cart-card-amount { border-top:1px solid var(--line); padding-top:7px; font-size:13px; }
+.cart-card-amount b { color:var(--accent); }

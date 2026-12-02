@@ -501,6 +501,16 @@ function previousIssueOrders() {
   return data.orders.filter(order=>order.game===game && issueOf(order)===data.current.issue-1 &&
     availableWays.some(item=>item.key===(order.way||'特别号')) && enabled(order.way||'特别号'));
 }
+function mobileCartList(entries) {
+  if (!entries.length) return '<p class="muted">选取项目并添加至注单</p>';
+  return `<ul class="cart-cards">${entries.map((order,index)=>`<li>
+    <div class="cart-card-top"><strong>${escape(order.way)}</strong>${button('移除','remove-cart:'+index)}</div>
+    <div class="confirm-picks">${order.numbers.trim().split(/\s+/).map(value=>`<span>${escape(value)}</span>`).join('')}</div>
+    ${order.includedAnimals?`<small>转换为「中」 ${escape(order.includedAnimals)}</small>`:''}
+    <small>赔率　${escape(orderOddsText(order))}</small>
+    <div class="cart-card-amount"><span>${order.bets} 注</span><span>每注金额 <b class="cart-stake">${order.stake??'待填写'}</b></span></div>
+  </li>`).join('')}</ul>`;
+}
 function slipTable(entries, removable = false) {
   return table(['内容','注数','每注金额',...(removable?['操作']:[])],entries.map((order,index)=>[
     `<strong>${escape(order.way)}</strong><div class="muted slip-content">${escape(order.numbers)}${order.includedAnimals?` · 转换为「中」${escape(order.includedAnimals)}`:''} · 赔率 ${escape(orderOddsText(order))}</div>`,
@@ -525,7 +535,7 @@ function betSlip() {
       <div class="stake-presets" aria-label="快捷金额">${['0.1','1','10','50','500'].map(n=>button(n,'amount:'+n)).join('')}</div>
       ${accepting()?'':'<strong role="status">本期已封盘，暂不可投注</strong>'}<small id="summary" aria-live="polite"></small>
       <div class="stake-actions">${button('机选','random-pick')}${button('清除选号','clear-picks')}${data.betMode==='cart'?button('添加选号','add-cart','primary','disabled'):button('立即投注','confirm','primary','disabled')}</div>
-      ${queued?`<details class="mobile-slip-list"><summary>查看注单（${total.bets} 注）</summary>${slipTable(validStake()?pricedCart():cart,true)}<div class="actions">${button('载入上期注单','previous-cart','',accepting() && previousIssueOrders().length?'':'disabled')}${button('清空注单','clear-cart','',cart.length?'':'disabled')}</div></details>`:''}
+      ${queued?`<details class="mobile-slip-list"><summary>查看注单（${total.bets} 注）</summary>${mobileCartList(validStake()?pricedCart():cart)}<div class="actions">${button('载入上期注单','previous-cart','',accepting() && previousIssueOrders().length?'':'disabled')}${button('清空注单','clear-cart','',cart.length?'':'disabled')}</div></details>`:''}
       <div class="stake-checkout" ${queued?'':'hidden'}><div><small>总下注金额</small><strong id="cart-amount">${total.points}</strong></div>${button('立即投注','submit-cart','submit-bet','disabled')}</div>
       <small id="cart-balance" class="balance-warning" role="status"></small></section>`;
   }
@@ -1093,9 +1103,12 @@ function render() {
     item.classList.toggle('active',current);
     item.setAttribute('aria-pressed',String(current));
   }
+  const cartExpanded = h5 && app.querySelector('.mobile-slip-list')?.open;
   const railOffset = h5 ? app.querySelector('.play-way-rail')?.scrollTop : 0;
   app.innerHTML = ({play,admin,portal})[view]();
   const rail = h5 && app.querySelector('.play-way-rail');
+  const cartList = h5 && app.querySelector('.mobile-slip-list');
+  if (cartList && cartExpanded && cart.length) cartList.open = true;
   if (rail && railOffset) rail.scrollTop = railOffset;
   timer();
   updateSummary();

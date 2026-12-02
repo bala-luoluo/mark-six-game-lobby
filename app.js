@@ -491,7 +491,7 @@ function play() {
   ${type!=='合肖' && sub.length>1?`<nav class="tabs sub-tabs" aria-label="子玩法">${sub.map(x=>tabButton(x,'sub:'+x,subtypes[type]===x)).join('')}</nav>`:''}
   <div class="picker" ${type==='合肖'?'style="grid-template-columns:minmax(0,1fr)"':''}><div><div class="actions"><h3>${menuLabel}</h3>${type==='合肖'?`<div class="actions" role="group" aria-label="合肖筛选">${Object.keys(zodiacFilters).map(label=>tabButton(label,'zodiac-filter:'+label,zodiacFilter===label)).join('')}${button('清除','zodiac-filter:')}</div>`:''}</div><p class="muted">${way.size?`任选 ${way.size} 个不同选项组成一注`:'每个所选项目计一注'}${key===twoSpecial?' · 赔率从上到下为两个正码、正码加特码':key===threeOfTwo?' · 赔率从上到下为中二、中三':priceEach?'':` · 赔率 ${rateText(liveOdds(key))}`}</p><div class="${grouped?'pick-groups':way.options===numberOptions?'number-grid':'option-grid four-options'}" style="margin-top:12px">${picks}</div></div>${type==='合肖'?'':`<aside class="quick"><h3>快捷选号</h3><div class="actions">${quick.map(x=>button(x,'quick:'+x)).join('')}</div></aside>`}</div>`}
   ${type==='合肖'?`<details class="pad"><summary>调整投注组合</summary><div class="actions">${sub.map(name=>tabButton(name,'sub:'+name,subtypes[type]===name)).join('')}</div></details>`:''}
-  ${betSlip()}`}</div></div>`;
+  ${h5?'':betSlip()}`}</div>${h5 && menuLabel!=='两面长龙'?betSlip():''}</div>`;
   return title('游戏大厅','查看香港六合彩开奖结果并选号。')+`<div class="stack">${drawStrip()}<section class="panel${playView==='注单查询'?' order-panel':''}">${playView==='选号'?picker:playView==='开奖历史'?playerDrawHistory():orderSearch()}</section></div>`;
 }
 function totals(entries) {
@@ -1092,7 +1092,10 @@ function render() {
     item.classList.toggle('active',current);
     item.setAttribute('aria-pressed',String(current));
   }
+  const railOffset = h5 ? app.querySelector('.play-way-rail')?.scrollTop : 0;
   app.innerHTML = ({play,admin,portal})[view]();
+  const rail = h5 && app.querySelector('.play-way-rail');
+  if (rail && railOffset) rail.scrollTop = railOffset;
   timer();
   updateSummary();
   if (view==='admin' && adminView==='历史开奖记录' && !officialLoaded && location.protocol!=='file:') void loadOfficial();

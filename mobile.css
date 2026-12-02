@@ -33,8 +33,16 @@
 .h5-lobby header { height: auto; min-height: 58px; flex-wrap: wrap; }
 .h5-lobby .brand { font-size: 15px; }
 .h5-lobby .header-account, .h5-lobby .account-details { gap: 6px; }
-.h5-lobby .play-way-layout { grid-template-columns: minmax(0,1fr); }
-.h5-lobby .play-way-rail { flex-direction: row; border: 0; border-bottom: 1px solid var(--line); }
+.h5-lobby .play-way-layout { grid-template-columns: clamp(70px,18vw,84px) minmax(0,1fr); }
+.h5-lobby .play-way-rail { flex-direction:column; padding:4px; gap:3px; border:0; border-right:1px solid var(--line); max-height:56dvh; overflow:auto; overscroll-behavior-y:contain; }
+.h5-lobby .play-way-rail .btn { text-align:center; padding:5px 2px; font-size:12px; }
+.h5-lobby .play-way-layout > .mobile-slip { grid-column:1/-1; }
+.h5-lobby .play-way-body { container-type:inline-size; }
+@container (max-width:335px) {
+  .play-way-body .number-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .play-way-body .four-options,.play-way-body .position-panel .option-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+
 .h5-lobby .draw-strip-main { gap: 6px; padding: 8px; }
 .h5-lobby .draw-current { padding-right: 6px; }
 .h5-lobby .compact-balls { gap: 3px; }

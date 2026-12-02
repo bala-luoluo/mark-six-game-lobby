@@ -126,3 +126,7 @@
 .cart-card-top .btn { font-size:12px; padding-inline:12px; }
 .cart-card-amount { border-top:1px solid var(--line); padding-top:7px; font-size:13px; }
 .cart-card-amount b { color:var(--accent); }
+
+.cart-pick-rates { display:flex; flex-wrap:wrap; gap:6px 12px; }
+.cart-pick-rate { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.cart-pick-rate b { padding:2px 7px; border:1px solid var(--line); border-radius:6px; }

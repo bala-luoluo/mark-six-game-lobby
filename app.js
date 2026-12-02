@@ -505,9 +505,10 @@ function mobileCartList(entries) {
   if (!entries.length) return '<p class="muted">选取项目并添加至注单</p>';
   return `<ul class="cart-cards">${entries.map((order,index)=>`<li>
     <div class="cart-card-top"><strong>${escape(order.way)}</strong>${button('移除','remove-cart:'+index)}</div>
-    <div class="confirm-picks">${order.numbers.trim().split(/\s+/).map(value=>`<span>${escape(value)}</span>`).join('')}</div>
+    <div class="cart-pick-rates">${order.selectionOdds
+      ? Object.entries(order.selectionOdds).map(([label,rate])=>`<span class="cart-pick-rate"><b>${escape(label)}</b><small>赔率 ${rateText(rate)}</small></span>`).join('')
+      : `<span>${escape(order.numbers)}　<small>组合赔率 ${escape(orderOddsText(order))}</small></span>`}</div>
     ${order.includedAnimals?`<small>转换为「中」 ${escape(order.includedAnimals)}</small>`:''}
-    <small>赔率　${escape(orderOddsText(order))}</small>
     <div class="cart-card-amount"><span>${order.bets} 注</span><span>每注金额 <b class="cart-stake">${order.stake??'待填写'}</b></span></div>
   </li>`).join('')}</ul>`;
 }

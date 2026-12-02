@@ -130,3 +130,6 @@
 .cart-pick-rates { display:flex; flex-wrap:wrap; gap:6px 12px; }
 .cart-pick-rate { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
 .cart-pick-rate { padding:2px 7px; border:1px solid var(--line); border-radius:6px; }
+
+.grouped-slip-row { display:grid; gap:6px; border-top:1px solid var(--line); padding-top:8px; }
+.grouped-slip-row .cart-card-amount { border:0; padding:0; }

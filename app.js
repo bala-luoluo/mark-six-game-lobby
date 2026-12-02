@@ -513,14 +513,22 @@ function mobileCartList(entries, editable = true) {
     if (!groups.has(order.way)) groups.set(order.way,[]);
     groups.get(order.way).push({order,index});
   });
-  return `<ul class="cart-cards">${Array.from(groups,([way,items])=>`<li>
+  return `<ul class="cart-cards">${Array.from(groups,([way,items])=>{
+    const first = items[0].order;
+    if (items.every(({order})=>order.selectionOdds && order.issue===first.issue && order.stake===first.stake)) {
+      const bets = items.reduce((n,item)=>n+item.order.bets,0);
+      return `<li><div class="cart-card-top"><strong>${escape(way)}</strong>${editable?button('移除','remove-group:'+items.map(item=>item.index).join(',')):''}</div>
+        <div class="cart-pick-rates">${items.flatMap(({order})=>Object.entries(order.selectionOdds).map(([label,rate])=>`<span class="cart-pick-rate">${escape(label)} · 赔率 ${rateText(rate)}</span>`)).join('')}</div>
+        <div class="cart-card-amount"><span>${bets} 注</span><span>每注金额 <b class="${editable?'cart-stake':''}">${first.stake??'待填写'}</b></span></div></li>`;
+    }
+    return `<li>
     <div class="cart-card-top"><strong>${escape(way)}</strong><small>共 ${items.reduce((n,item)=>n+item.order.bets,0)} 注</small></div>
     ${items.map(({order,index})=>`<div class="grouped-slip-row">
       ${mobilePickRates(order)}
       ${order.includedAnimals?`<small>转换为「中」 ${escape(order.includedAnimals)}</small>`:''}
       <div class="cart-card-amount"><span>${order.bets} 注 · 每注金额 <b class="${editable?'cart-stake':''}">${order.stake??'待填写'}</b></span>
       ${editable?button('移除','remove-cart:'+index):''}</div></div>`).join('')}
-  </li>`).join('')}</ul>`;
+  </li>`}).join('')}</ul>`;
 }
 function slipTable(entries, removable = false) {
   return table(['内容','注数','每注金额',...(removable?['操作']:[])],entries.map((order,index)=>[
@@ -1257,6 +1265,11 @@ document.addEventListener('click', async event=>{
         return makeOrder(order.way||'特别号',order.numbers,null,bets);
       }));
       break;
+    case 'remove-group': {
+      const indices = new Set(value.split(',').map(Number));
+      cart = cart.filter((_,index)=>!indices.has(index));
+      break;
+    }
     case 'remove-cart': cart = cart.filter((_,index)=>index!==Number(value)); break;
     case 'clear-cart': cart = []; break;
     case 'cart-details': {

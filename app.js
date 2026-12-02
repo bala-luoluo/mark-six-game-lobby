@@ -176,7 +176,7 @@ function numbersForOption(key,label) {
   }
 }
 const formattedOdds = odds => odds.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
-const rateText = odds => formattedOdds(odds)+' 倍';
+const rateText = formattedOdds;
 function orderOddsText(order) {
   if (order.mixedHitOdds) return `两个正码 ${rateText(order.odds)} / 正码加特码 ${rateText(order.mixedHitOdds)}`;
   if (order.threeHitOdds) return `中二 ${rateText(order.odds)} / 中三 ${rateText(order.threeHitOdds)}`;
@@ -1432,7 +1432,7 @@ document.addEventListener('submit', async event=>{
       const altOverrides = alternateOdds(key)!==undefined
         ? way.options.map(({label})=>[label,fields.get('alternate-'+label)]).filter(([,rate])=>rate)
         : [];
-      if (!validOdds(base) || altOverrides.some(([,rate])=>!validOdds(Number(rate))) || (mixedHit!==undefined&&!validOdds(mixedHit)) || (threeHit!==undefined&&!validOdds(threeHit)) || overrides.some(([,rate])=>!validOdds(Number(rate)))) return formError(form,'赔率须在 1–10000 倍之间，最多两位小数。');
+      if (!validOdds(base) || altOverrides.some(([,rate])=>!validOdds(Number(rate))) || (mixedHit!==undefined&&!validOdds(mixedHit)) || (threeHit!==undefined&&!validOdds(threeHit)) || overrides.some(([,rate])=>!validOdds(Number(rate)))) return formError(form,'赔率须在 1–10000 之间，最多两位小数。');
       data.playSettings[key] = {enabled:active,base,threeHit,mixedHit,numbers:Object.fromEntries(overrides.map(([label,rate])=>[label,Number(rate)])),alternateNumbers:Object.fromEntries(altOverrides.map(([label,rate])=>[label,Number(rate)]))};
       toast('玩法配置已保存');
       break;

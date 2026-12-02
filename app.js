@@ -501,13 +501,16 @@ function previousIssueOrders() {
   return data.orders.filter(order=>order.game===game && issueOf(order)===data.current.issue-1 &&
     availableWays.some(item=>item.key===(order.way||'特别号')) && enabled(order.way||'特别号'));
 }
+function mobilePickRates(order) {
+  return `<div class="cart-pick-rates">${order.selectionOdds
+      ? Object.entries(order.selectionOdds).map(([label,rate])=>`<span class="cart-pick-rate">${escape(label)} · 赔率 ${rateText(rate)}</span>`).join('')
+      : `<span>${escape(order.numbers)}　<small>组合赔率 ${escape(orderOddsText(order))}</small></span>`}</div>`;
+}
 function mobileCartList(entries) {
   if (!entries.length) return '<p class="muted">选取项目并添加至注单</p>';
   return `<ul class="cart-cards">${entries.map((order,index)=>`<li>
     <div class="cart-card-top"><strong>${escape(order.way)}</strong>${button('移除','remove-cart:'+index)}</div>
-    <div class="cart-pick-rates">${order.selectionOdds
-      ? Object.entries(order.selectionOdds).map(([label,rate])=>`<span class="cart-pick-rate"><b>${escape(label)}</b><small>赔率 ${rateText(rate)}</small></span>`).join('')
-      : `<span>${escape(order.numbers)}　<small>组合赔率 ${escape(orderOddsText(order))}</small></span>`}</div>
+    ${mobilePickRates(order)}
     ${order.includedAnimals?`<small>转换为「中」 ${escape(order.includedAnimals)}</small>`:''}
     <div class="cart-card-amount"><span>${order.bets} 注</span><span>每注金额 <b class="cart-stake">${order.stake??'待填写'}</b></span></div>
   </li>`).join('')}</ul>`;
@@ -590,9 +593,9 @@ function confirmOrders(orders, fromCart) {
   if (h5) {
     const entries = orders.map(order=>`<article class="confirm-entry">
       <div><strong>${escape(order.way)}</strong><small>${order.bets} 注 × ${metricNumber(order.stake)}</small></div>
-      <div class="confirm-picks">${order.numbers.trim().split(/\s+/).map(n=>`<span>${escape(n)}</span>`).join('')}</div>
+      ${mobilePickRates(order)}
       ${order.includedAnimals?`<small>转换为「中」 ${escape(order.includedAnimals)}</small>`:''}
-      <small>赔率　${escape(orderOddsText(order))}</small></article>`).join('');
+      </article>`).join('');
     return openDialog('确认注单',`<form id="order-form" class="confirm-sheet">
       <p>${game} · 第 ${data.current.issue} 期</p><div class="confirm-items">${entries}</div>
       <div class="confirm-summary"><div><span>共 ${total.bets} 注 · 总金额</span><strong>${metricNumber(total.points)}</strong></div>

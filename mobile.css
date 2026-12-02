@@ -129,4 +129,4 @@
 
 .cart-pick-rates { display:flex; flex-wrap:wrap; gap:6px 12px; }
 .cart-pick-rate { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
-.cart-pick-rate b { padding:2px 7px; border:1px solid var(--line); border-radius:6px; }
+.cart-pick-rate { padding:2px 7px; border:1px solid var(--line); border-radius:6px; }

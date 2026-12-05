@@ -630,6 +630,23 @@ function ownershipCells(record) {
     : '未关联';
   return [owner.userId,owner.platformAccount,owner.gameAccount,merchant].map(value=>escape(value||'—'));
 }
+// The capability addresses exactly one prototype member wallet. It is read-only.
+const memberKey = /^#member=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+let sharedMember=null, syncingMember=false, memberError='', detailOrder='';
+async function refreshMember(){
+  if(!memberKey || syncingMember)return;
+  syncingMember=true;
+  try{
+    const url=location.pathname.startsWith('/member/')?'/api/settlement/member':'https://jiguang-lottery-admin-preview.immenseimpala64.chatgpt.site/api/settlement/member';
+    const res=await fetch(url,{headers:{Authorization:'Bearer '+memberKey},cache:'no-store'});
+    if(!res.ok)throw Error('无法读取联动账本');
+    const snapshot=await res.json();
+    const changed=snapshot.revision!==sharedMember?.revision||memberError;
+    sharedMember=snapshot;memberError='';
+    if(changed){render();if(modal.open&&detailOrder)showMemberSettlement(detailOrder);}
+  }catch{if(!memberError){memberError='账本连接中断，正在重试';render();}}
+  finally{syncingMember=false;}
+}
 let walletOrderId = '';
 const settlementLabels = {review:'补派核对中', approved:'待入账', credited:'已补派', void:'已作废退本'};
 const amountText = n => Number.isFinite(n) ? n.toFixed(2) : '—';
@@ -642,6 +659,7 @@ function previewAccount() {
   return data.user.id==='U-1001' && !data.orders.length && !data.wallet.records.length;
 }
 function memberOrders() {
+  if(memberKey)return sharedMember?.orders||[];
   const own=data.orders.filter(o=>o.game===game && ownRecord(o));
   return previewAccount()?frontendOrderPreview():own;
 }
@@ -656,6 +674,7 @@ function reviewExamples(){
   ];
 }
 function memberLedger(){
+  if(memberKey)return sharedMember?.records||[];
   if(!previewAccount()) return data.wallet.records.filter(ownRecord);
   const balance=data.wallet.balance;
   return [
@@ -666,6 +685,7 @@ function memberLedger(){
 function showMemberSettlement(id){
   const o=memberOrders().find(item=>item.id===id);
   if(!o?.adjustment) return;
+  detailOrder=id;
   const a=o.adjustment;
   const field=(label,value)=>'<div><dt>'+label+'</dt><dd>'+escape(value)+'</dd></div>';
   const complete=['credited','void'].includes(a.stage);
@@ -720,8 +740,8 @@ function walletRecords(frontend = false, records = data.wallet.records) {
   return (frontend?recordList:table)(['时间','类型',...(frontend?[]:ownershipHeaders),'变动金额','变动后余额','说明'],rows,'暂无余额记录','wallet');
 }
 function walletView() {
-  const records = walletOrderId?memberLedger().filter(r=>r.orderId===walletOrderId):memberLedger().slice(0,2);
-  return `<div class="toolbar pad"><div><h2>余额</h2><p><strong>${data.wallet.balance}</strong></p></div></div><div class="section-title"><h3>余额记录</h3></div>`+
+  const records = walletOrderId?memberLedger().filter(r=>r.orderId===walletOrderId):memberKey?memberLedger():memberLedger().slice(0,2);
+  return `<div class="toolbar pad"><div><h2>余额</h2><p><strong>${memberKey?(sharedMember?.balance??'—'):data.wallet.balance}</strong></p></div></div><div class="section-title"><h3>余额记录</h3></div>`+
     (walletOrderId?'<div class="pad">'+button('全部余额记录','play:余额记录')+'　'+escape(walletOrderId)+'</div>':'')+walletRecords(true,records);
 }
 function walletChange(type,delta,note,owner = accountOwner()) {
@@ -1145,7 +1165,7 @@ function render() {
     if (view==='play') headerAccount.innerHTML = `
       <div class="account-details">
         <div><span class="muted">用户账号</span><strong>${escape(data.user.account)}</strong>${button('复制','copy-account','account-mini','aria-label="复制账号"')}</div>
-        <div><span class="muted">可用余额</span><strong class="account-balance">${data.wallet.balance.toLocaleString('zh-CN')}</strong>${button('刷新','refresh-balance','account-mini','aria-label="刷新余额"')}</div>
+        <div><span class="muted">可用余额</span><strong class="account-balance">${memberKey?(sharedMember?.balance.toLocaleString('zh-CN')??'—'):data.wallet.balance.toLocaleString('zh-CN')}</strong>${button('刷新','refresh-balance','account-mini','aria-label="刷新余额"')}</div>
       </div>
       <details class="player-menu"><summary>更多</summary><div class="player-menu-panel">
         ${button('盈利投注上限','limits')}
@@ -1173,7 +1193,14 @@ function render() {
   const cartExpanded = h5 && app.querySelector('.mobile-slip-list')?.open;
   const railOffset = h5 ? app.querySelector('.play-way-rail')?.scrollTop : 0;
   desktopSlipSize.disconnect();
-  app.innerHTML = ({play,admin,portal})[view]();
+  if(memberKey && !['注单查询','余额记录'].includes(playView))playView='注单查询';
+  app.innerHTML = memberKey && !sharedMember?'<p class="pad">'+(memberError||'正在读取会员账本…')+'</p>':({play,admin,portal})[view]();
+  if(memberKey){
+    for(const el of document.querySelectorAll('header nav a,header nav button,.mobile-nav a,.mobile-nav button,.player-menu,#lobby-link')){
+      if(!['play:注单查询','play:余额记录'].includes(el.dataset.action))el.hidden=true;
+    }
+    if(memberError&&sharedMember)app.insertAdjacentHTML('afterbegin','<p role="status">'+memberError+'</p>');
+  }
   const desktopSlip = !h5 && app.querySelector('.bet-slip');
   if (desktopSlip) desktopSlipSize.observe(desktopSlip);
   const rail = h5 && app.querySelector('.play-way-rail');
@@ -1269,6 +1296,7 @@ document.addEventListener('click', async event=>{
       return void navigator.clipboard.writeText(account).then(()=>toast('账号已复制'),fallback);
     }
     case 'refresh-balance': {
+      if(memberKey){await refreshMember();return;}
       try {
         const stored = JSON.parse(localStorage.getItem(playerStorageKey));
         if (stored?.wallet) data.wallet = stored.wallet;
@@ -1681,3 +1709,5 @@ setInterval(()=>{
   } else timer();
 },1000);
 render();
+
+if(memberKey){refreshMember();setInterval(()=>{if(!document.hidden)refreshMember();},2000);window.addEventListener('focus',refreshMember);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMember();});modal.addEventListener('close',()=>{detailOrder='';});}

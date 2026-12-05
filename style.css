@@ -54,3 +54,12 @@ body:not(.h5-lobby) .way-filter-options { display:grid;grid-template-columns:rep
   }
   body:not(.h5-lobby) .bet-slip .slip-body { max-height:18dvh; overflow:auto; }
 }
+
+.member-adjustment header {position:static;display:block;background:transparent;height:auto;padding:0;border:0}
+.member-adjustment header p {color:var(--muted);font-size:.9rem}
+.member-adjustment dl {margin:1rem 0}
+.member-adjustment dl div,.adjust-credit {display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.member-adjustment dd {margin:0;text-align:right;overflow-wrap:anywhere}
+.member-adjustment dt {color:var(--muted)}
+.adjust-credit strong {color:var(--accent);font-size:1.35rem}
+.h5-lobby dialog:has(.member-adjustment) {position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-height:86dvh;overflow:auto;border-radius:16px 16px 0 0;padding-bottom:max(1rem,env(safe-area-inset-bottom))}

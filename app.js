@@ -629,15 +629,66 @@ function ownershipCells(record) {
     : '未关联';
   return [owner.userId,owner.platformAccount,owner.gameAccount,merchant].map(value=>escape(value||'—'));
 }
+let walletOrderId = '';
+const settlementLabels = {review:'补派核对中', approved:'待入账', credited:'已补派', void:'已作废退本'};
+const amountText = n => Number.isFinite(n) ? n.toFixed(2) : '—';
+function ownRecord(record) {
+  const owner=record.owner;
+  return !owner || ((!owner.userId || owner.userId===data.user.id) &&
+    (!owner.merchantId || owner.merchantId===data.user.merchantId));
+}
+function previewAccount() {
+  return data.user.id==='U-1001' && !data.orders.length && !data.wallet.records.length;
+}
+function memberOrders() {
+  const own=data.orders.filter(o=>o.game===game && ownRecord(o));
+  return previewAccount()?frontendOrderPreview():own;
+}
+function reviewExamples(){
+  const base={game,issue:124,stake:10,bets:1,points:10,time:'2026/11/24 19:30:00'};
+  const time='2026/11/28 21:32:00';
+  return [
+    {...base,id:'HK-124091',way:'特别号',numbers:'36',adjustment:{stage:'review'}},
+    {...base,id:'HK-124092',way:'正码',numbers:'41',adjustment:{stage:'approved'}},
+    {...base,id:'HK-124093',way:'总尾 · 总尾单',numbers:'总尾单',result:{hits:['总尾单'],payout:25,time},adjustment:{stage:'credited',rate:3,source:'当期同档基准',theoryNet:20,net:15,cut:5,prior:5,credit:20,time,refund:0}},
+    {...base,id:'HK-124094',way:'一肖',numbers:'马',result:{hits:[],payout:0,refund:10,time:'2026/11/28 21:30:00'},adjustment:{stage:'void',refund:10,rebateReversal:0.2,credit:9.8,time:'2026/11/28 21:30:00'}}
+  ];
+}
+function memberLedger(){
+  if(!previewAccount()) return data.wallet.records.filter(ownRecord);
+  const balance=data.wallet.balance;
+  return [
+    {orderId:'HK-124093',time:'2026/11/28 21:32:00',type:'异常补派',delta:20,balance,note:'历史数据缺失-按基准最高赔率补派'},
+    {orderId:'HK-124094',time:'2026/11/28 21:30:00',type:'作废退本及返水冲正',delta:9.8,balance:pointsRounded(balance-20),note:'退还本金10.00，冲回会员返水0.20'}
+  ];
+}
+function showMemberSettlement(id){
+  const o=memberOrders().find(item=>item.id===id);
+  if(!o?.adjustment) return;
+  const a=o.adjustment;
+  const field=(label,value)=>'<div><dt>'+label+'</dt><dd>'+escape(value)+'</dd></div>';
+  const complete=['credited','void'].includes(a.stage);
+  const balanceLink=memberLedger().some(row=>row.orderId===id);
+  const intro={review:'结算依据正在核对，核对完成后更新本单。',approved:'补派金额已核准，余额记录将在实际入账后更新。',credited:'本次补派已计入余额。',void:'该期输赢依据无法还原，已按原单退本。'};
+  const rows=[field('订单号',id),field('期号',issueOf(o)),field('投注本金',amountText(o.points))];
+  if(a.stage==='credited'){
+    rows.push(field('核定赔率',amountText(a.rate)),field('赔率依据',a.source),field('理论净赢',amountText(a.theoryNet)),field('封顶扣减',amountText(a.cut)),field('分配净赢',amountText(a.net)),field('累计实派（含本金）',amountText(o.result?.payout)),field('此前已派',amountText(a.prior)),field('会员返水','0.00'));
+  }
+  if(a.stage==='void') rows.push(field('退还本金',amountText(a.refund)),field('会员返水冲正',amountText(-a.rebateReversal)));
+  if(complete)rows.push(field('入账时间',a.time));
+  openDialog('结算详情','<section class="member-adjustment"><header><strong>'+escape(settlementLabels[a.stage])+'</strong><p>'+escape(intro[a.stage])+'</p></header>'+(complete?'<div class="adjust-credit">本次入账<strong>+'+amountText(a.credit)+'</strong></div>':'')+'<dl>'+rows.join('')+'</dl><div class="actions">'+(balanceLink?button('查看本单余额记录','adjust-wallet:'+id):'')+button('关闭','dismiss')+'</div></section>');
+}
+
 function orderTable(orders = data.orders, frontend = false) {
   return (frontend?recordList:table)(['订单号',...(frontend?[]:ownershipHeaders),'彩种','期号','玩法','选号内容','赔率','每注金额','注数','下注金额','状态','命中内容','派彩状态','派彩金额','和局退款','结算时间','创建时间'],
-    orders.filter(o=>o.game===game).map(o=>[escape(o.id),...(frontend?[]:ownershipCells(o)),escape(o.game),issueOf(o),escape(o.way||'特别号'),escape(o.includedAnimals?`${o.numbers} → 中 ${o.includedAnimals}`:o.numbers),escape(orderOddsText(o)),o.stake??o.points/(o.bets??o.numbers.trim().split(/\s+/).length),o.bets??escape(o.numbers.split(' ').length),o.points,o.result?(o.result.hits.length?'已中奖':o.result.refund?'和局':'未中奖'):data.draws.some(draw=>draw.issue===issueOf(o))?'待补结算':'待开奖',
-      escape(o.result?.hits.join(' / ')||'—'),o.result?(o.result.payout>0?'已派彩':o.result.refund?'已退款':'无派彩'):'待结算',o.result?.capped?`${o.result.payout}（上限扣减 ${o.result.capped}）`:o.result?.payout??'—',o.result?.refund??'—',escape(o.result?.time||'—'),escape(o.time)]),'没有匹配的注单','orders');
+    orders.filter(o=>o.game===game).map(o=>[escape(o.id),...(frontend?[]:ownershipCells(o)),escape(o.game),issueOf(o),escape(o.way||'特别号'),escape(o.includedAnimals?`${o.numbers} → 中 ${o.includedAnimals}`:o.numbers),frontend&&o.adjustment?(o.adjustment.stage==='credited'?amountText(o.adjustment.rate):'—'):escape(orderOddsText(o)),o.stake??o.points/(o.bets??o.numbers.trim().split(/\s+/).length),o.bets??escape(o.numbers.split(' ').length),o.points,frontend&&o.adjustment?escape(settlementLabels[o.adjustment.stage]):o.result?(o.result.hits.length?'已中奖':o.result.refund?'和局':'未中奖'):data.draws.some(draw=>draw.issue===issueOf(o))?'待补结算':'待开奖',
+      escape(o.result?.hits.join(' / ')||'—'),frontend&&o.adjustment?button(settlementLabels[o.adjustment.stage]+' · 详情','adjust-detail:'+o.id):o.result?(o.result.payout>0?'已派彩':o.result.refund?'已退款':'无派彩'):'待结算',o.result?.capped?`${o.result.payout}（上限扣减 ${o.result.capped}）`:o.result?.payout??'—',o.result?.refund??'—',escape(o.result?.time||'—'),escape(o.time)]),'没有匹配的注单','orders');
 }
 function frontendOrderPreview() {
   const issue = data.current.issue;
   const time = stamp(), settledAt = '2026/11/28 21:31:00';
   return [
+    ...reviewExamples(),
     {id:`HK-${issue}0002`,game,issue,way:'连码 · 三中二',numbers:'06 17 36',stake:5,bets:1,points:5,odds:24,threeHitOdds:112,time},
     {id:`HK-${issue}0001`,game,issue,way:'特别号',numbers:'07 19',stake:10,bets:2,points:20,odds:48,time},
     {id:'HK-1250003',game,issue:125,way:'特别号',numbers:'13',stake:5,bets:1,points:5,odds:48,time:'2026/11/28 19:45:00',
@@ -647,11 +698,12 @@ function frontendOrderPreview() {
   ];
 }
 function orderSearch() {
-  const accountOrders = data.orders.filter(order=>order.game===game);
-  const orders = (accountOrders.length?accountOrders:frontendOrderPreview()).filter(o=>(orderStatus==='all'||Boolean(o.result)===(orderStatus==='settled')) && (!orderWays.size||orderWays.has((o.way||'特别号').split(' · ')[0])) &&
+  const accountOrders = memberOrders();
+  const orders = accountOrders.filter(o=>(orderStatus==='all'||Boolean(o.result)===(orderStatus==='settled')) && (!orderWays.size||orderWays.has((o.way||'特别号').split(' · ')[0])) &&
     (!orderQuery||[o.id,o.numbers,String(issueOf(o))].some(value=>value.toLowerCase().includes(orderQuery.toLowerCase()))));
   const potential = orders.reduce((sum,order)=>{
     if (order.result) return sum+order.result.payout;
+    if(order.adjustment) return sum;
     return sum+(order.selectionOdds
       ? Object.values(order.selectionOdds).reduce((amount,odds)=>amount+odds*order.stake,0)
       : order.points*Math.max(oddsForOrder(order),order.threeHitOdds??0,order.mixedHitOdds??0));
@@ -663,18 +715,13 @@ function orderSearch() {
   return filters+(h5?summary+cards:cards+summary);
 }
 function walletRecords(frontend = false, records = data.wallet.records) {
-  const rows = records.map(record=>[escape(record.time),escape(record.type),...(frontend?[]:ownershipCells(record)),record.delta>0?'+'+record.delta:record.delta,record.balance,escape(frontend ? String(record.note ?? '').replace(/^模拟(?=充值$|提现$)/,'') : record.note)]);
+  const rows = records.map(record=>[escape(record.time),escape(record.type),...(frontend?[]:ownershipCells(record)),record.delta>0?'+'+record.delta:record.delta,record.balance,(frontend&&record.orderId?button(record.orderId,'adjust-detail:'+record.orderId)+' ':'')+escape(frontend ? String(record.note ?? '').replace(/^模拟(?=充值$|提现$)/,'') : record.note)]);
   return (frontend?recordList:table)(['时间','类型',...(frontend?[]:ownershipHeaders),'变动金额','变动后余额','说明'],rows,'暂无余额记录','wallet');
 }
 function walletView() {
-  const opened = new Date(data.user.registeredAt);
-  const openingTime = Number.isNaN(opened.getTime()) ? '—' : opened.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});
-  const records = data.wallet.records?.length ? data.wallet.records.slice(0,2) : [
-    {time:openingTime,type:'下注',delta:-10,balance:data.wallet.balance,note:'特别号 · 每注 10'},
-    {time:openingTime,type:'转入',delta:pointsRounded(data.wallet.balance+10),balance:pointsRounded(data.wallet.balance+10),note:'游戏余额转入'}
-  ];
+  const records = walletOrderId?memberLedger().filter(r=>r.orderId===walletOrderId):memberLedger().slice(0,2);
   return `<div class="toolbar pad"><div><h2>余额</h2><p><strong>${data.wallet.balance}</strong></p></div></div><div class="section-title"><h3>余额记录</h3></div>`+
-    walletRecords(true,records);
+    (walletOrderId?'<div class="pad">'+button('全部余额记录','play:余额记录')+'　'+escape(walletOrderId)+'</div>':'')+walletRecords(true,records);
 }
 function walletChange(type,delta,note,owner = accountOwner()) {
   data.wallet.balance = pointsRounded(data.wallet.balance+delta);
@@ -1197,7 +1244,9 @@ document.addEventListener('click', async event=>{
   target.closest('.player-menu')?.removeAttribute('open');
   const m = merchant();
   switch(kind) {
-    case 'play': playView=value; break;
+    case 'adjust-detail': return showMemberSettlement(value);
+    case 'adjust-wallet': modal.close(); walletOrderId=value; playView='余额记录'; break;
+    case 'play': walletOrderId=''; playView=value; break;
     case 'order-filter':
       return openDialog('筛选玩法（可多选）',`<form id="way-filter-form" class="way-filter-sheet"><div class="way-filter-options">${Object.keys(types).map(way=>`<label class="way-check"><input type="checkbox" name="way" value="${escape(way)}" ${orderWays.has(way)?'checked':''}>${escape(way)}</label>`).join('')}</div><div class="actions">${button('全部玩法','clear-way-filter')}${dialogActions('确定')}</div></form>`);
     case 'clear-way-filter':

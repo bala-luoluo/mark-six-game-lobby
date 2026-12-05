@@ -631,18 +631,30 @@ function ownershipCells(record) {
   return [owner.userId,owner.platformAccount,owner.gameAccount,merchant].map(value=>escape(value||'—'));
 }
 // The capability addresses exactly one prototype member wallet. It is read-only.
-const memberKey = /^#member=([a-f0-9]{64})$/.exec(location.hash)?.[1];
+const apiRoot='https://jiguang-lottery-admin-preview.immenseimpala64.chatgpt.site/api/settlement/';
+const link=/^#(member|bet)=([a-f0-9]{64})$/.exec(location.hash);
+const readOnly=link?.[1]==='member';
+let personal=localStorage.getItem('personal-bet-session');
+if(!personal){personal=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');localStorage.setItem('personal-bet-session',personal);}
+const memberKey=route()==='play'?(link?.[2]||personal):null;
+let initialized=Boolean(link),submitting=false;
+async function betApi(path,body){
+ const res=await fetch(apiRoot+path,{method:'POST',headers:{Authorization:'Bearer '+memberKey,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const value=await res.json();if(!res.ok)throw Object.assign(Error(value.error||'提交失败'),{remaining:value.remaining_stake});return value;
+}
 let sharedMember=null, syncingMember=false, memberError='', detailOrder='';
 async function refreshMember(){
   if(!memberKey || syncingMember)return;
   syncingMember=true;
   try{
+    if(!initialized){await betApi('session',{});initialized=true;}
     const url=location.pathname.startsWith('/member/')?'/api/settlement/member':'https://jiguang-lottery-admin-preview.immenseimpala64.chatgpt.site/api/settlement/member';
     const res=await fetch(url,{headers:{Authorization:'Bearer '+memberKey},cache:'no-store'});
     if(!res.ok)throw Error('无法读取联动账本');
     const snapshot=await res.json();
     const changed=snapshot.revision!==sharedMember?.revision||memberError;
-    sharedMember=snapshot;memberError='';
+    if(sharedMember&&snapshot.revision<sharedMember.revision)return;
+    data.current=snapshot.current;data.wallet.balance=snapshot.balance;sharedMember=snapshot;memberError='';
     if(changed){render();if(modal.open&&detailOrder)showMemberSettlement(detailOrder);}
   }catch{if(!memberError){memberError='账本连接中断，正在重试';render();}}
   finally{syncingMember=false;}
@@ -1193,9 +1205,9 @@ function render() {
   const cartExpanded = h5 && app.querySelector('.mobile-slip-list')?.open;
   const railOffset = h5 ? app.querySelector('.play-way-rail')?.scrollTop : 0;
   desktopSlipSize.disconnect();
-  if(memberKey && !['注单查询','余额记录'].includes(playView))playView='注单查询';
+  if(readOnly && !['注单查询','余额记录'].includes(playView))playView='注单查询';
   app.innerHTML = memberKey && !sharedMember?'<p class="pad">'+(memberError||'正在读取会员账本…')+'</p>':({play,admin,portal})[view]();
-  if(memberKey){
+  if(readOnly){
     for(const el of document.querySelectorAll('header nav a,header nav button,.mobile-nav a,.mobile-nav button,.player-menu,#lobby-link')){
       if(!['play:注单查询','play:余额记录'].includes(el.dataset.action))el.hidden=true;
     }
@@ -1649,44 +1661,28 @@ document.addEventListener('submit', async event=>{
       break;
     }
     case 'order-form': {
-      const submit = () => {
-        const stored = localStorage.getItem(playerStorageKey);
-        if (!stored) return formError(form,'无法读取余额，请刷新后重试。');
-        try {
-          const latestData = JSON.parse(stored);
-          if (!Number.isFinite(latestData?.wallet?.balance)) throw new Error();
-          data = latestData;
-        } catch {
-          return formError(form,'无法读取余额，请刷新后重试。');
-        }
-        if (!pendingBatch) return;
-        const {orders,fromCart} = pendingBatch;
-        if (!accepting() || orders.some(order=>order.issue!==data.current.issue)) {
-          return formError(form,'注单期次已结束，请关闭窗口并移除过期注单。');
-        }
-        if (orders.some(order=>!enabled(order.way))) return formError(form,'注单含已停用玩法，请移除后再提交。');
-        if (exceedsIssueLimit(totals(orders).points)) return formError(form,'超出单期投注上限。');
-        const missing = shortfall(totals(orders).points);
-        if (missing) return formError(form,`余额不足，尚差 ${metricNumber(missing)}。`);
-        for (const entry of orders) {
-          const order = {...entry,id:'SIM-'+crypto.randomUUID().slice(0,12),time:stamp(),owner:accountOwner()};
-          walletChange('下注',-order.points,order.id,order.owner);
-          data.orders.unshift(order);
-        }
-        if (fromCart) cart = [];
-        else orders.forEach(order=>drafts.delete(order.way));
-        pendingBatch = undefined;
-        orderQuery = '';
-        orderWays = new Set();
-        orderStatus = 'pending';
-        playView='注单查询';
-        modal.close();
-        toast('注单已提交');
-        save();
-        render();
-      };
-      if (navigator.locks) return navigator.locks.request('caixu-submit-order',submit);
-      return submit();
+      if(submitting||!pendingBatch||readOnly)return;
+      submitting=true;
+      const {orders,fromCart}=pendingBatch;
+      const payload=JSON.stringify([data.current.issue,orders]);
+      const storage='pending-bet:'+memberKey;
+      try{
+        const saved=JSON.parse(sessionStorage.getItem(storage)||'null');
+        const id=saved?.payload===payload?saved.id:crypto.randomUUID();
+        sessionStorage.setItem(storage,JSON.stringify({payload,id}));
+        await betApi('bet',{id,issue:orders[0].issue,orders});
+        sessionStorage.removeItem(storage);
+        if(fromCart)cart=[];else orders.forEach(o=>drafts.delete(o.way));
+        pendingBatch=undefined;orderQuery='';orderWays=new Set();orderStatus='pending';playView='注单查询';
+        modal.close();await refreshMember();render();toast('注单已提交');
+      }catch(error){formError(form,error.message||'网络中断，请重试原注单');
+        if(error.remaining>0){
+          const fill=document.createElement('button');fill.type='button';fill.textContent='填入最大可投 '+error.remaining+' 元';
+          form.querySelector('[role=alert]').append(fill);
+          fill.onclick=()=>{stakeText=String(error.remaining);const adjusted=orders.map(o=>({...o,stake:error.remaining,points:pointsRounded(o.bets*error.remaining)}));modal.close();confirmOrders(adjusted,fromCart);};
+        }}
+      finally{submitting=false;}
+      return;
     }
     default: return;
   }

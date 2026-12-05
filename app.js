@@ -7,8 +7,9 @@ const seed = {
   ],
   orders: [], logs: []
 };
+const playerStorageKey = new URLSearchParams(location.search).get("preview")==="settlement" ? "caixu-settlement-preview-v1" : "caixu-demo-v1";
 let data;
-try { data = JSON.parse(localStorage.getItem('caixu-demo-v1')) || seed; } catch { data = seed; }
+try { data = JSON.parse(localStorage.getItem(playerStorageKey)) || seed; } catch { data = seed; }
 data.wallet ??= {balance:1000, records:[]};
 data.playSettings ??= {};
 data.user ??= {id:'U-1001',account:'caixu_demo',registeredAt:new Date().toISOString()};
@@ -18,7 +19,7 @@ if (data.user.id==='U-1001' && data.user.account==='caixu_demo') {
     data.user.merchantId = data.merchants.some(merchant=>merchant.id==='M-1001')?'M-1001':null;
   }
 }
-const save = () => localStorage.setItem('caixu-demo-v1', JSON.stringify(data));
+const save = () => localStorage.setItem(playerStorageKey, JSON.stringify(data));
 const game = '香港六合彩';
 const ballCount = 49;
 const demoInterval = (7 * 3600 + 4 * 60 + 40) * 1000;
@@ -1269,7 +1270,7 @@ document.addEventListener('click', async event=>{
     }
     case 'refresh-balance': {
       try {
-        const stored = JSON.parse(localStorage.getItem('caixu-demo-v1'));
+        const stored = JSON.parse(localStorage.getItem(playerStorageKey));
         if (stored?.wallet) data.wallet = stored.wallet;
       } catch {}
       toast('余额已刷新');
@@ -1621,7 +1622,7 @@ document.addEventListener('submit', async event=>{
     }
     case 'order-form': {
       const submit = () => {
-        const stored = localStorage.getItem('caixu-demo-v1');
+        const stored = localStorage.getItem(playerStorageKey);
         if (!stored) return formError(form,'无法读取余额，请刷新后重试。');
         try {
           const latestData = JSON.parse(stored);

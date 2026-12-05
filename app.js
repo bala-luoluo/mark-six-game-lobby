@@ -1677,7 +1677,7 @@ document.addEventListener('submit', async event=>{
         modal.close();await refreshMember();render();toast('注单已提交');
       }catch(error){formError(form,error.message||'网络中断，请重试原注单');
         if(error.remaining>0){
-          const fill=document.createElement('button');fill.type='button';fill.textContent='填入最大可投 '+error.remaining+' 元';
+          const fill=document.createElement('button');fill.type='button';fill.textContent='每注填入 '+error.remaining.toFixed(2)+' 元';
           form.querySelector('[role=alert]').append(fill);
           fill.onclick=()=>{stakeText=String(error.remaining);const adjusted=orders.map(o=>({...o,stake:error.remaining,points:pointsRounded(o.bets*error.remaining)}));modal.close();confirmOrders(adjusted,fromCart);};
         }}
